@@ -28,6 +28,7 @@
 #define MAX_DISKS        8
 #define MAX_TEMP_SENSORS 8
 #define MAX_NETWORK_DEV  8
+#define MAX_RAM_MODULES  24
 
 #define TLV_MIN_BYTES   3
 #define TLV_PCINFO_TAG  0x01
@@ -36,6 +37,7 @@
 #define TLV_TEMP_INFO   0x04
 #define TLV_DISKS_INFO  0x05
 #define TLV_NET_INFO    0x06
+#define TLV_RAM_INFO    0x07
 
 
 #define IS_ROTA         0

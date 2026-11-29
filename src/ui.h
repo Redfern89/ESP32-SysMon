@@ -27,6 +27,7 @@ extern void init_ui(lv_disp_t *disp);
 
 /* Create functions */
 extern void ui_create_cpu_cores_grid(uint8_t count);
+extern void ui_create_ram_cards(uint8_t ram_cards_count);
 extern void ui_create_disk_cards(uint8_t labels_count);
 extern void ui_create_net_cards(uint8_t count);
 
@@ -41,11 +42,13 @@ extern void ui_update_temp_val(const char *value);
 extern void ui_update_cpu_core_usage(uint8_t cpu_core, uint8_t cpu_core_load, uint16_t clock);
 extern void ui_update_disk_card(uint8_t lbl, const char *name, const char *label, const char *mnt, uint64_t total, uint64_t avail, uint64_t used, uint8_t usage, uint8_t rota_flag, uint8_t hotplug_flag);
 extern void ui_update_net_card(uint8_t card, uint8_t type, const char *ifname, const uint8_t mac[6], const uint8_t ipv4[4], uint64_t rx, uint64_t tx, const char *ssid, uint8_t signal);
+extern void ui_update_ram_info_card(uint8_t card, const char* size, const char *type, const char *manufac, const char *speed, const char *part);
 
 /* Clean functions */
 extern void ui_clean_cpu_cores_grid(void);
 extern void ui_disks_cards_clean(void);
 extern void ui_net_cards_clean(void);
+extern void ui_ram_cards_clean(void);
 
 LV_IMAGE_DECLARE(cpu64);
 LV_IMAGE_DECLARE(chip64);

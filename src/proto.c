@@ -190,7 +190,7 @@ bool parse_cpu_info(const tlv_packet_t *pkt, cpu_info_t *data) {
 	return true;
 }
 
-bool parse_ram_info(const tlv_packet_t *pkt, ram_info_t *data) {
+bool parse_ram_stats(const tlv_packet_t *pkt, ram_stats_t *data) {
 	if (pkt->tag != TLV_RAM_STATS) return false;
 	if (pkt->len < 24) return false;
 	size_t offset = 0;
@@ -201,6 +201,26 @@ bool parse_ram_info(const tlv_packet_t *pkt, ram_info_t *data) {
 
 	uint64_t used = (data->total >= data->avail) ? (data->total - data->avail) : 0;
 	data->usage = (data->total > 0) ? (uint8_t)((used * 100) / data->total) : 0;
+
+	return true;
+}
+
+bool parse_ram_info(const tlv_packet_t *pkt, ram_info_t *data) {
+	if (pkt->tag != TLV_RAM_INFO) return false;
+	if (pkt->len < 11) return false;
+	size_t offset = 0;
+
+	if (!tlv_read_u8_entry(pkt, &offset, &data->count)) return false;
+
+	for (uint8_t i = 0; i < data->count; i++) {
+		ram_entry_t *ram_entry = &data->ram_module[i];
+		
+		if (!tlv_copy_str(pkt, &offset, ram_entry->size, sizeof(ram_entry->size))) return false;
+		if (!tlv_copy_str(pkt, &offset, ram_entry->manufacturer, sizeof(ram_entry->manufacturer))) return false;
+		if (!tlv_copy_str(pkt, &offset, ram_entry->part_number, sizeof(ram_entry->part_number))) return false;
+		if (!tlv_copy_str(pkt, &offset, ram_entry->speed, sizeof(ram_entry->speed))) return false;
+		if (!tlv_copy_str(pkt, &offset, ram_entry->type, sizeof(ram_entry->type))) return false;
+	}
 
 	return true;
 }
@@ -256,7 +276,7 @@ bool parse_net_info(const tlv_packet_t *pkt, net_info_t *data) {
 	size_t offset = 0;
 	uint8_t count = 0;
 
-	while (offset + 32 <= pkt->len && count < MAX_DISKS) {
+	while (offset + 32 <= pkt->len && count < MAX_NETWORK_DEV) {
 		net_entry_t *net_entry = &data->net_dev[count];
 
 		if (!tlv_read_u8_entry(pkt, &offset, &net_entry->type)) return false;

@@ -5,6 +5,7 @@ static lv_obj_t *ramcpu_tile = NULL;
 static lv_obj_t *tile_cpu_info = NULL;
 static lv_obj_t *tile_disks = NULL;
 static lv_obj_t *tile_network = NULL;
+static lv_obj_t *tile_ram_info = NULL;
 
 static lv_obj_t *label_header = NULL;
 static lv_obj_t *label_status = NULL;
@@ -39,14 +40,20 @@ static lv_obj_t *disk_mnt_labels[MAX_DISKS] = {0};
 static lv_obj_t *disk_mnt_bars[MAX_DISKS] = {0};
 static lv_obj_t *disk_perc_labels[MAX_DISKS] = {0};
 
-static lv_obj_t *net_cards[10] = {0};
-static lv_obj_t *net_icons[10] = {0};
-static lv_obj_t *net_status_dots[10] = {0};
-static lv_obj_t *net_ifname_labels[10] = {0};
-static lv_obj_t *net_mac_labels[10] = {0};
-static lv_obj_t *net_stat_labels[10] = {0};
-static lv_obj_t *net_ipv4_labels[10] = {0}; 
-static lv_obj_t *net_ssid_labels[10] = {0};
+static lv_obj_t *net_cards[MAX_NETWORK_DEV] = {0};
+static lv_obj_t *net_icons[MAX_NETWORK_DEV] = {0};
+static lv_obj_t *net_status_dots[MAX_NETWORK_DEV] = {0};
+static lv_obj_t *net_ifname_labels[MAX_NETWORK_DEV] = {0};
+static lv_obj_t *net_mac_labels[MAX_NETWORK_DEV] = {0};
+static lv_obj_t *net_stat_labels[MAX_NETWORK_DEV] = {0};
+static lv_obj_t *net_ipv4_labels[MAX_NETWORK_DEV] = {0}; 
+static lv_obj_t *net_ssid_labels[MAX_NETWORK_DEV] = {0};
+
+static lv_obj_t *ram_part_labels[MAX_RAM_MODULES] = {0};
+static lv_obj_t *ram_manufac_labels[MAX_RAM_MODULES] = {0};
+static lv_obj_t *ram_speed_labels[MAX_RAM_MODULES] = {0};
+static lv_obj_t *ram_size_labels[MAX_RAM_MODULES] = {0};
+static lv_obj_t *ram_type_labels[MAX_RAM_MODULES] = {0};
 
 void create_metric_card(lv_obj_t *parent, int x, int y, int w, int h,
 							   const char *header_text, const char *sub_title,
@@ -306,10 +313,11 @@ void init_ui(lv_disp_t *disp) {
     lv_obj_set_size(tv, 470, 290);
     lv_obj_set_style_bg_opa(tv, LV_OPA_TRANSP, 0);
 
-    ramcpu_tile   = lv_tileview_add_tile(tv, 0, 0, LV_DIR_ALL);
+    ramcpu_tile   = lv_tileview_add_tile(tv, 4, 0, LV_DIR_ALL);
     tile_cpu_info = lv_tileview_add_tile(tv, 1, 0, LV_DIR_ALL);
 	tile_disks    = lv_tileview_add_tile(tv, 2, 0, LV_DIR_ALL);
 	tile_network  = lv_tileview_add_tile(tv, 3, 0, LV_DIR_ALL);
+	tile_ram_info = lv_tileview_add_tile(tv, 0, 0, LV_DIR_ALL);
 
     // 3. Создаём карточки на первой вкладке
     create_metric_card(ramcpu_tile, 2, 0, 225, 220, "CPU", "Waiting for data", COL_CPU_ACCENT, &cpu64, &label_cpu_val, &bar_cpu, &label_cpu_title, 72);
@@ -326,6 +334,82 @@ void init_ui(lv_disp_t *disp) {
 
 	ui_clean_cpu_cores_grid();
 	create_cpu_monitor(tile_cpu_info);
+}
+
+void ui_create_ram_cards(uint8_t ram_cards_count) {
+    const int area_w = 460;
+    const int gap_x = 4;
+    const int gap_y = 8;
+    const int row_h = 95;
+    const int content_x = 64; // отступ справа от иконки hdd64 (64px + 10px)
+
+    // Если дисков много (больше 3), разрешаем вертикальный скролл на tile3
+    lv_obj_set_scroll_dir(tile_ram_info, LV_DIR_VER);
+    lv_obj_set_scrollbar_mode(tile_ram_info, LV_SCROLLBAR_MODE_AUTO);
+
+    for (uint8_t i = 0; i < ram_cards_count; i++) {
+        int x = gap_x;
+        int y = gap_y + i * (row_h + gap_y);
+
+        lv_obj_t *ram_card = lv_obj_create(tile_ram_info);
+        lv_obj_set_size(ram_card, area_w, row_h);
+        lv_obj_set_pos(ram_card, x, y);
+        lv_obj_set_style_bg_color(ram_card, COL_CARD, 0);
+        lv_obj_set_style_border_color(ram_card, COL_BORDER, 0);
+        lv_obj_set_style_border_width(ram_card, 1, 0);
+        lv_obj_set_style_radius(ram_card, 10, 0);
+        lv_obj_set_style_pad_hor(ram_card, 10, 0);
+        lv_obj_set_style_pad_ver(ram_card, 6, 0);
+        lv_obj_set_scrollbar_mode(ram_card, LV_SCROLLBAR_MODE_OFF);
+    	//lv_obj_remove_flag(row_cont, LV_OBJ_FLAG_SCROLLABLE);
+		lv_obj_set_scrollable(ram_card, false);
+
+        lv_obj_t *ram_img = lv_image_create(ram_card);
+        lv_image_set_src(ram_img, &chip64);
+        lv_obj_align(ram_img, LV_ALIGN_LEFT_MID, -2, 0);
+
+        lv_obj_t *lbl_ram_part = lv_label_create(ram_card);
+        lv_label_set_text(lbl_ram_part, "--");
+        lv_obj_set_style_text_color(lbl_ram_part, COL_TEXT_MAIN, 0);
+        lv_obj_set_style_text_font(lbl_ram_part, &lv_font_montserrat_18, 0);
+        lv_obj_set_pos(lbl_ram_part, content_x +10, 2);
+
+        lv_obj_t *lbl_type = lv_label_create(ram_card);
+        lv_label_set_text(lbl_type, "--");
+        lv_obj_set_style_text_color(lbl_type, COL_TEXT_MUTED, 0);
+        lv_obj_set_style_text_font(lbl_type, &lv_font_montserrat_14, 0);
+        lv_obj_align(lbl_type, LV_ALIGN_TOP_RIGHT, 0, 2);
+
+        lv_obj_t *lbl_man = lv_label_create(ram_card);
+        lv_label_set_text(lbl_man, "Manufacturer: --");
+        lv_obj_set_style_text_color(lbl_man, COL_TEXT_MUTED, 0);
+        lv_obj_set_style_text_font(lbl_man, &lv_font_montserrat_14, 0);
+        lv_obj_set_width(lbl_man, 290);
+        lv_label_set_long_mode(lbl_man, LV_LABEL_LONG_DOT);
+        lv_obj_set_pos(lbl_man, content_x +10, 26);
+
+        lv_obj_t *lbl_speed = lv_label_create(ram_card);
+        lv_label_set_text(lbl_speed, "Speed: --");
+        lv_obj_set_style_text_color(lbl_speed, COL_TEXT_MUTED, 0);
+        lv_obj_set_style_text_font(lbl_speed, &lv_font_montserrat_14, 0);
+        lv_obj_set_width(lbl_speed, 290);
+        lv_label_set_long_mode(lbl_speed, LV_LABEL_LONG_DOT);
+        lv_obj_set_pos(lbl_speed, content_x +10, 46);
+
+        lv_obj_t *lbl_size = lv_label_create(ram_card);
+        lv_label_set_text(lbl_size, "Size: --");
+        lv_obj_set_style_text_color(lbl_size, COL_TEXT_MUTED, 0);
+        lv_obj_set_style_text_font(lbl_size, &lv_font_montserrat_14, 0);
+        lv_obj_set_width(lbl_size, 290);
+        lv_label_set_long_mode(lbl_size, LV_LABEL_LONG_DOT);
+        lv_obj_set_pos(lbl_size, content_x +10, 66);
+
+		ram_size_labels[i] = lbl_size;
+		ram_type_labels[i] = lbl_type;
+		ram_manufac_labels[i] = lbl_man;
+		ram_speed_labels[i] = lbl_speed;
+		ram_part_labels[i] = lbl_ram_part;
+	}
 }
 
 void ui_create_disk_cards(uint8_t disks_count) {
@@ -690,6 +774,14 @@ void ui_update_cpu_core_usage(uint8_t cpu_core, uint8_t cpu_core_load, uint16_t 
 	lv_label_set_text_fmt(core_clock_val_labels[cpu_core], LV_SYMBOL_SHUFFLE " %u MHz", clock);
 }
 
+void ui_update_ram_info_card(uint8_t card, const char* size, const char *type, const char *manufac, const char *speed, const char *part) {
+	lv_label_set_text_fmt(ram_size_labels[card], "Size: %s", size);
+	lv_label_set_text(ram_type_labels[card], type);
+	lv_label_set_text_fmt(ram_manufac_labels[card], "Manufacturer: %s", manufac);
+	lv_label_set_text_fmt(ram_speed_labels[card], "Speed: %s", speed);
+	lv_label_set_text(ram_part_labels[card], part);
+}
+
 
 
 void ui_clean_cpu_cores_grid(void) {
@@ -719,4 +811,14 @@ void ui_net_cards_clean(void) {
 	memset(net_ifname_labels, 0, sizeof(net_ifname_labels));
 	memset(net_mac_labels, 0, sizeof(net_mac_labels));
 	memset(net_stat_labels, 0, sizeof(net_stat_labels));
+}
+
+void ui_ram_cards_clean(void) {
+	lv_obj_clean(tile_ram_info);
+	
+	memset(ram_size_labels, 0, sizeof(ram_size_labels));
+	memset(ram_type_labels, 0, sizeof(ram_type_labels));
+	memset(ram_manufac_labels, 0, sizeof(ram_manufac_labels));
+	memset(ram_speed_labels, 0, sizeof(ram_speed_labels));
+	memset(ram_part_labels, 0, sizeof(ram_part_labels));
 }

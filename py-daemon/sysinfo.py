@@ -16,11 +16,13 @@ class SysInfo:
 
 	@classmethod
 	def _run_cmd(cls, cmd: str) -> str | None:
+		env = os.environ.copy()
+		env["LC_ALL"] = "C"
 		result = subprocess.run(
 				cmd.split(), 
 				capture_output=True, 
 				text=True,
-				env={"LC_ALL": "C"}
+				env=env
 			)
 
 		if result.returncode != 0 or not result.stdout:
@@ -50,6 +52,61 @@ class SysInfo:
 	@classmethod
 	def hostname(cls) -> str | None:
 		return cls._run_cmd('hostname')
+
+	@classmethod
+	def get_os_name(cls) -> str | None:
+		try:
+			with open('/etc/os-release', 'r') as os_f:
+				for line in os_f.read().splitlines():
+					if line.startswith("PRETTY_NAME="):
+						return line.split('=')[1].replace('"', '')
+			return None
+		except (OSError, ValueError, KeyError, IndexError):
+			return None
+
+	@classmethod
+	def get_kernel_version(cls) -> str | None:
+		return cls._run_cmd('uname -r')
+	
+	@classmethod
+	def uptime(cls) -> str | None:
+		return cls._run_cmd('uptime -p')
+
+	@classmethod
+	def get_ram_info(cls) -> list[dict] | None:
+		result = cls._run_cmd("dmidecode -t memory")
+		if not result:
+			return None
+
+		modules = []
+		# Разбиваем вывод на отдельные DMI-секции
+		for block in result.split("\nHandle "):
+			# Нас интересуют только сами слоты памяти (Memory Device), а не контроллеры
+			if "Memory Device" not in block:
+				continue
+
+			info = {}
+			for line in block.splitlines():
+				if ":" in line:
+					key, val = line.split(":", 1)
+					info[key.strip()] = val.strip()
+
+			size = info.get("Size", "")
+			# Пропускаем пустые слоты на материнке
+			if not size or "No Module Installed" in size:
+				continue
+
+			modules.append({
+				"size": size,
+				"manufacturer": info.get("Manufacturer", "Unknown"),
+				"part_number": info.get("Part Number", "Unknown"),
+				# Бонусом часто бывает полезно для монитора:
+				"speed": info.get("Configured Memory Speed")
+				or info.get("Speed", "Unknown"),
+				"type": info.get("Type", "Unknown"),
+			})
+
+		return modules
 
 	@classmethod
 	def get_cpu_cores_stats_current(cls) -> list[tuple[int, int]] | None:

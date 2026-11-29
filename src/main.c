@@ -6,16 +6,18 @@ void app_main() {
 	uint8_t rx_cpu_cores = 0;
 	uint8_t rx_disks_count = 0;
 	uint8_t rx_net_count = 0;
+	uint8_t rx_ram_modules = 0;
 	bool is_online = false;
 	int64_t rx_last_time = 0;
 	char temp_result[STR_LENGTH];
 	static tlv_packet_t pkt = {0};
 	static pc_info_t pc_info = {0};
 	static cpu_info_t cpu_info = {0};
-	static ram_info_t ram_info = {0};
+	static ram_stats_t ram_stats = {0};
 	static disk_info_t disk_info = {0};
 	static temp_info_t temp_info = {0};
 	static net_info_t net_info = {0};
+	static ram_info_t ram_info = {0};
 
 	init_usb_serial();
     lv_disp_t *disp = init_display();
@@ -52,8 +54,8 @@ void app_main() {
 					ui_update_cpu_name(cpu_info.cpu_name);
 					ui_update_cpu_usage(cpu_info.total_usage);
 				}
-				if (parse_ram_info(&pkt, &ram_info)) {
-					ui_update_ram_stats(ram_info.total, ram_info.free, ram_info.avail, ram_info.usage);
+				if (parse_ram_stats(&pkt, &ram_stats)) {
+					ui_update_ram_stats(ram_stats.total, ram_stats.free, ram_stats.avail, ram_stats.usage);
 				}
 				if (parse_temp_info(&pkt, &temp_info)) {
 					size_t temp_offset = 0;
@@ -117,6 +119,24 @@ void app_main() {
 					}
 				}
 
+				if (parse_ram_info(&pkt, &ram_info)) {
+					if (rx_ram_modules != ram_info.count) {
+						rx_ram_modules = ram_info.count;
+						ui_ram_cards_clean();
+						ui_create_ram_cards(rx_ram_modules);
+					}
+
+					for (uint8_t i = 0; i < ram_info.count; i++) {
+						ui_update_ram_info_card(i,
+								ram_info.ram_module[i].size,
+								ram_info.ram_module[i].type,
+								ram_info.ram_module[i].manufacturer,
+								ram_info.ram_module[i].speed,
+								ram_info.ram_module[i].part_number
+						);
+					}
+				}
+
 				tlv_next(buf, pos, &pkt);
 			}
 			lvgl_port_unlock();
@@ -127,6 +147,7 @@ void app_main() {
 			rx_cpu_cores = 0;
 			rx_disks_count = 0;
 			rx_net_count = 0;
+			rx_ram_modules = 0;
 
 			lvgl_port_lock(0);
 			ui_update_online(false);

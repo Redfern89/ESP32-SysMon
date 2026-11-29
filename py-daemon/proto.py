@@ -87,17 +87,17 @@ class Packer:
 			return b"\x00\x00\x00\x00"
 
 	@classmethod
-	def pack_computer_info(cls, whoami: str, hostname: str):
+	def pack_computer_info(cls, whoami: str, hostname: str, os_name: str) -> bytes:
 		packet = bytearray()
 		packet.extend(cls.pack_str_easy(whoami))
 		packet.extend(cls.pack_str_easy(hostname))
+		packet.extend(cls.pack_str_easy(os_name))
 
 		payload = bytes(packet)
 		return struct.pack(">BH", 0x01, len(payload)) + payload
 
 	@classmethod
 	def pack_processor_info(cls, cpu_name: str, usage: int, cores_usage: list, clocks: list) -> bytes:
-
 		packet = bytearray()
 		packet.extend(cls.pack_str_easy(cpu_name))
 		packet.extend(struct.pack(">B", usage))
@@ -117,6 +117,21 @@ class Packer:
 
 		payload = bytes(packet)
 		return struct.pack(">BH", 0x03, len(payload)) + payload
+
+	@classmethod
+	def pack_ram_info(cls, data: list) -> bytes:
+		packet = bytearray()
+		packet.extend(struct.pack(">B", len(data)))
+
+		for item in data:
+			packet.extend(cls.pack_str_easy(item['size']))
+			packet.extend(cls.pack_str_easy(item['manufacturer']))
+			packet.extend(cls.pack_str_easy(item['part_number']))
+			packet.extend(cls.pack_str_easy(item['speed']))
+			packet.extend(cls.pack_str_easy(item['type']))
+
+		paylaod = bytes(packet)
+		return struct.pack(">BH", 0x07, len(paylaod)) + paylaod
 
 	@classmethod
 	def pack_temp_sensors(cls, data: list) -> bytes:

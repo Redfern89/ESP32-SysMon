@@ -36,6 +36,19 @@ typedef struct {
 	uint64_t free;
 	uint64_t avail;
 	uint8_t usage;
+} ram_stats_t;
+
+typedef struct {
+	char size[STR_LENGTH];
+	char manufacturer[STR_LENGTH];
+	char part_number[STR_LENGTH];
+	char speed[STR_LENGTH];
+	char type[STR_LENGTH];	
+} ram_entry_t;
+
+typedef struct {
+	ram_entry_t ram_module[MAX_RAM_MODULES];
+	uint8_t count;
 } ram_info_t;
 
 typedef struct {
@@ -94,6 +107,7 @@ extern bool tlv_copy_mac(const tlv_packet_t *pkt, size_t *offset, uint8_t mac[6]
 extern bool tlv_copy_ip(const tlv_packet_t *pkt, size_t *offset, uint8_t ip[4]);
 extern bool parse_pc_info(const tlv_packet_t *pkt, pc_info_t *data);
 extern bool parse_cpu_info(const tlv_packet_t *pkt, cpu_info_t *data);
+extern bool parse_ram_stats(const tlv_packet_t *pkt, ram_stats_t *data);
 extern bool parse_ram_info(const tlv_packet_t *pkt, ram_info_t *data);
 extern bool parse_temp_info(const tlv_packet_t *pkt, temp_info_t *data);
 extern bool parse_disks_info(const tlv_packet_t *pkt, disk_info_t *data);

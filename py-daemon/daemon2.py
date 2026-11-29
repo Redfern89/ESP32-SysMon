@@ -54,7 +54,8 @@ class SysMon_Daemon:
 	def make_packet(self) -> bytes:
 		pc_info = Packer.pack_computer_info(
 			whoami=SysInfo.whoami(),
-			hostname=SysInfo.hostname()
+			hostname=SysInfo.hostname(),
+			os_name=SysInfo.get_os_name()
 		)
 		cpu_info = Packer.pack_processor_info(
 			cpu_name=SysInfo.get_cpu_name(),
@@ -74,13 +75,17 @@ class SysMon_Daemon:
 		net_info = Packer.pack_net_devices(
 			data=SysInfo.get_net_devices()
 		)
+		ram_info = Packer.pack_ram_info(
+			data=SysInfo.get_ram_info()
+		)
 		return (
 			pc_info +
 			cpu_info +
 			temp_info +
 			ram_stats +
 			disks_info +
-			net_info
+			net_info +
+			ram_info
 		)
 
 	def main_loop(self, delay: int = 1):
