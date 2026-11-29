@@ -181,7 +181,7 @@ class SysInfo:
 
 		for line in result.splitlines():
 			if re.match(r'^/dev/(sd|hd|mmcblk|nvme|loop)', line, re.DOTALL):
-				parts = line.split()
+				parts = line.split(maxsplit=5)
 				block_dev = parts[0]
 				vol_data = vol_info.get(block_dev, {})
 				label = vol_data.get('label', '')
