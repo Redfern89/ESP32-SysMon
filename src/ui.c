@@ -313,11 +313,11 @@ void init_ui(lv_disp_t *disp) {
     lv_obj_set_size(tv, 470, 290);
     lv_obj_set_style_bg_opa(tv, LV_OPA_TRANSP, 0);
 
-    ramcpu_tile   = lv_tileview_add_tile(tv, 4, 0, LV_DIR_ALL);
+    ramcpu_tile   = lv_tileview_add_tile(tv, 0, 0, LV_DIR_ALL);
     tile_cpu_info = lv_tileview_add_tile(tv, 1, 0, LV_DIR_ALL);
 	tile_disks    = lv_tileview_add_tile(tv, 2, 0, LV_DIR_ALL);
 	tile_network  = lv_tileview_add_tile(tv, 3, 0, LV_DIR_ALL);
-	tile_ram_info = lv_tileview_add_tile(tv, 0, 0, LV_DIR_ALL);
+	tile_ram_info = lv_tileview_add_tile(tv, 4, 0, LV_DIR_ALL);
 
     // 3. Создаём карточки на первой вкладке
     create_metric_card(ramcpu_tile, 2, 0, 225, 220, "CPU", "Waiting for data", COL_CPU_ACCENT, &cpu64, &label_cpu_val, &bar_cpu, &label_cpu_title, 72);
@@ -723,6 +723,7 @@ void ui_update_online(bool is_online) {
 		lv_obj_set_style_text_font(label_cpu_grid_offline, &lv_font_montserrat_16, 0);
 		ui_disks_cards_clean();
 		ui_net_cards_clean();
+		ui_ram_cards_clean();
 	}
 }
 
