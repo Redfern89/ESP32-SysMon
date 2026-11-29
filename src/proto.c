@@ -1,0 +1,281 @@
+#include "proto.h"
+
+bool tlv_read_u8(const tlv_packet_t *pkt, size_t *offset, uint8_t *out) {
+	if (*offset + 1 > pkt->len) return false;
+	
+	*out = pkt->val[*offset];
+	*offset += 1;
+
+	return true;
+}
+
+bool tlv_read_u16(const tlv_packet_t *pkt, size_t *offset, uint16_t *out) {
+	if (*offset + 2 > pkt->len) return false;
+	
+	const uint8_t *p = &pkt->val[*offset];
+	*offset += 2;
+
+	*out = ((uint16_t)p[0] << 8) | (uint16_t)p[1];
+	return true;
+}
+
+bool tlv_read_u32(const tlv_packet_t *pkt, size_t *offset, uint32_t *out) {
+	if (*offset + 4 > pkt->len) return false;
+   
+	const uint8_t *p = &pkt->val[*offset];
+    *offset += 4;
+
+    *out = ((uint32_t)p[0] << 24) |
+           ((uint32_t)p[1] << 16) |
+           ((uint32_t)p[2] << 8)  |
+           (uint32_t)p[3];
+
+	return true;
+}
+
+bool tlv_read_u64(const tlv_packet_t *pkt, size_t *offset, uint64_t *out) {
+	if (*offset + 8 > pkt->len) return false;
+   
+	const uint8_t *p = &pkt->val[*offset];
+    *offset += 8;
+
+    *out = ((uint64_t)p[0] << 56) |
+           ((uint64_t)p[1] << 48) |
+           ((uint64_t)p[2] << 40) |
+           ((uint64_t)p[3] << 32) |
+           ((uint64_t)p[4] << 24) |
+           ((uint64_t)p[5] << 16) |
+           ((uint64_t)p[6] << 8)  |
+           (uint64_t)p[7];
+
+	return true;
+}
+
+bool read_usb_data(uint8_t **rx_buffer, size_t **rx_position) {
+	static uint8_t rx_buf[RX_BUFFER_SIZE];
+	static size_t rx_pos = 0;
+	
+	if (rx_pos >= RX_BUFFER_SIZE) {
+		rx_pos = 0;
+	}
+
+	int rx_length = usb_serial_jtag_read_bytes(rx_buf + rx_pos, RX_BUFFER_SIZE - rx_pos, pdMS_TO_TICKS(100));
+
+	if (rx_length > 0) {
+		rx_pos += rx_length;
+		*rx_buffer = rx_buf;
+		*rx_position = &rx_pos;
+		return true;
+	}
+
+	return false;
+}
+
+bool parse_tlv(uint8_t *buf, size_t *pos, tlv_packet_t *data) {
+	while (*pos >= TLV_MIN_BYTES) {
+		uint8_t tag = buf[0];
+		uint16_t len = ((uint16_t)buf[1] << 8) | buf[2];
+
+		if (tag < 0x01 || tag > 0x0A) {
+			memmove(buf, buf + 1, *pos - 1);
+			(*pos)--;
+
+			continue;
+		}
+
+		if (3 + len > RX_BUFFER_SIZE) {
+    		*pos = 0;
+	        break;
+    	}
+
+		if (*pos < (size_t)(3 + len)) {
+			break;
+		}
+
+		data->tag = tag;
+		data->len = len;
+		data->val = &buf[3];
+
+		return true;
+	}
+
+	return false;
+}
+
+void tlv_next(uint8_t *buf, size_t *pos, const tlv_packet_t *data) {
+    size_t packet_size = TLV_MIN_BYTES + data->len;
+    if (*pos >= packet_size) {
+        size_t remaining = *pos - packet_size;
+        if (remaining > 0) {
+            memmove(buf, buf + packet_size, remaining);
+        }
+        *pos = remaining;
+    }
+}
+
+void tlv_copy_str(const tlv_packet_t *pkt, char *dst, size_t dst_size) {
+    size_t copy_len = (pkt->len < dst_size - 1) ? pkt->len : (dst_size - 1);
+    memcpy(dst, pkt->val, copy_len);
+    dst[copy_len] = '\0';
+}
+
+bool tlv_copy_str2(const tlv_packet_t *pkt, size_t *offset, char *dst, size_t dst_size) {
+	if (*offset + 2 > pkt->len) {
+		return false;
+	}
+
+	uint16_t str_len = ((uint16_t)pkt->val[*offset] << 8) | pkt->val[*offset + 1];
+	*offset += 2;
+
+	if (*offset + str_len > pkt->len) {
+		return false;
+	}
+
+	size_t copy_len = (str_len < dst_size - 1) ? str_len : (dst_size - 1);
+	memcpy(dst, &pkt->val[*offset], copy_len);
+	dst[copy_len] = '\0';
+	
+	*offset += str_len;
+	return true;
+}
+
+bool tlv_copy_mac(const tlv_packet_t *pkt, size_t *offset, uint8_t mac[6]) {
+	if (*offset + 6 > pkt->len) return false;
+	
+	memcpy(mac, &pkt->val[*offset], 6);
+	*offset += 6;
+
+	return true;
+}
+
+bool tlv_copy_ip(const tlv_packet_t *pkt, size_t *offset, uint8_t ip[4]) {
+	if (*offset + 4 > pkt->len) return false;
+	
+	memcpy(ip, &pkt->val[*offset], 4);
+	*offset += 4;
+
+	return true;
+}
+
+bool parse_pc_info(const tlv_packet_t *pkt, pc_info_t *data) {
+	size_t offset = 0;
+
+	if (pkt->tag == TLV_PCINFO_TAG) {
+		if (!tlv_copy_str2(pkt, &offset, data->whoami, sizeof(data->whoami))) return false;
+		if (!tlv_copy_str2(pkt, &offset, data->hostname, sizeof(data->hostname))) return false;
+	} else {
+		return false;
+	}
+
+	return true;
+}
+
+bool parse_cpu_info(const tlv_packet_t *pkt, cpu_info_t *data) {
+	if (pkt->tag != TLV_CPUINFO_TAG) return false;
+	size_t offset = 0;
+	uint8_t cpu_cores_safe = 0;
+
+	if (!tlv_copy_str2(pkt, &offset, data->cpu_name, sizeof(data->cpu_name))) return false;
+	if (!tlv_read_u8(pkt, &offset, &data->total_usage)) return false;
+	if (!tlv_read_u8(pkt, &offset, &data->cores_count)) return false;
+
+	// Если вдру прилетит какой-нибудь 128-ядерный Threadripper
+	cpu_cores_safe = data->cores_count;
+	if (cpu_cores_safe > MAX_CPU_CORES) cpu_cores_safe = MAX_CPU_CORES;
+
+	for (uint8_t i = 0; i < cpu_cores_safe; i++) {
+		cpu_core_entry_t *cpu_core_entry = &data->cpu_core[i];
+		if (!tlv_read_u8(pkt, &offset, &cpu_core_entry->usage)) return false;
+	}
+
+	for (uint8_t i = 0; i < cpu_cores_safe; i++) {
+		cpu_core_entry_t *cpu_core_entry = &data->cpu_core[i];
+		if (!tlv_read_u16(pkt, &offset, &cpu_core_entry->clock)) return false;
+	}
+
+	return true;
+}
+
+bool parse_ram_info(const tlv_packet_t *pkt, ram_info_t *data) {
+	if (pkt->tag != TLV_RAM_STATS) return false;
+	if (pkt->len < 24) return false;
+	size_t offset = 0;
+
+	if (!tlv_read_u64(pkt, &offset, &data->total)) return false;
+	if (!tlv_read_u64(pkt, &offset, &data->free)) return false;
+	if (!tlv_read_u64(pkt, &offset, &data->avail)) return false;
+
+	uint64_t used = (data->total >= data->avail) ? (data->total - data->avail) : 0;
+	data->usage = (data->total > 0) ? (uint8_t)((used * 100) / data->total) : 0;
+
+	return true;
+}
+
+bool parse_temp_info(const tlv_packet_t *pkt, temp_info_t *data) {
+	if (pkt->tag != TLV_TEMP_INFO) return false;
+	size_t offset = 0;
+	uint8_t count = 0;
+
+	while (offset + 4 <= pkt->len && count < MAX_TEMP_SENSORS) {
+		temp_entry_t *temp_entry = &data->temp_sensor[count];
+		if (!tlv_copy_str2(pkt, &offset, temp_entry->sensor_name, sizeof(temp_entry->sensor_name))) return false;
+		if (!tlv_read_u16(pkt, &offset, &temp_entry->temp)) return false;
+
+		count++;
+	}
+
+	data->count = count;
+	return true;
+}
+
+bool parse_disks_info(const tlv_packet_t *pkt, disk_info_t *data) {
+	if (pkt->tag != TLV_DISKS_INFO) return false;
+	size_t offset = 0;
+	uint8_t count = 0;
+
+	while (offset + 31 <= pkt->len && count < MAX_DISKS) {
+		disk_entry_t *disk_entry = &data->items[count];
+		disk_entry->flags = pkt->val[offset++];
+		disk_entry->is_rota_flag    = (disk_entry->flags & (1 << IS_ROTA)) != 0;
+		disk_entry->is_hotplug_flag = (disk_entry->flags & (1 << IS_HOTPLUG)) != 0;
+
+		if (!tlv_copy_str2(pkt, &offset, disk_entry->dev_name, sizeof(disk_entry->dev_name))) return false;
+		if (!tlv_copy_str2(pkt, &offset, disk_entry->mnt, sizeof(disk_entry->mnt))) return false;
+		if (!tlv_copy_str2(pkt, &offset, disk_entry->label, sizeof(disk_entry->label))) return false;
+		if (!tlv_read_u64(pkt, &offset, &disk_entry->total)) return false;
+		if (!tlv_read_u64(pkt, &offset, &disk_entry->used)) return false;
+		if (!tlv_read_u64(pkt, &offset, &disk_entry->avail)) return false;
+
+		uint64_t used = (disk_entry->total >= disk_entry->avail) ? (disk_entry->total - disk_entry->avail) : 0;
+		disk_entry->usage = (disk_entry->total > 0) ? (uint8_t)((used * 100) / disk_entry->total) : 0;
+
+		count++;
+	}
+
+	data->count = count;
+	return true;
+}
+
+bool parse_net_info(const tlv_packet_t *pkt, net_info_t *data) {
+	if (pkt->tag != TLV_NET_INFO) return false;
+	size_t offset = 0;
+	uint8_t count = 0;
+
+	while (offset + 32 <= pkt->len && count < MAX_DISKS) {
+		net_entry_t *net_entry = &data->net_dev[count];
+
+		if (!tlv_read_u8(pkt, &offset, &net_entry->type)) return false;
+		if (!tlv_copy_str2(pkt, &offset, net_entry->ifname, sizeof(net_entry->ifname))) return false;
+		if (!tlv_copy_mac(pkt, &offset, net_entry->mac)) return false;
+		if (!tlv_copy_ip(pkt, &offset, net_entry->ipv4)) return false;
+		if (!tlv_read_u64(pkt, &offset, &net_entry->rx)) return false;
+		if (!tlv_read_u64(pkt, &offset, &net_entry->tx)) return false;
+		if (!tlv_copy_str2(pkt, &offset, net_entry->ssid, sizeof(net_entry->ssid))) return false;
+		if (!tlv_read_u8(pkt, &offset, &net_entry->signal)) return false;
+
+		count++;
+	}
+
+	data->count = count;
+	return true;
+}

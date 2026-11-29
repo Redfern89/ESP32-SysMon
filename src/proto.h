@@ -1,0 +1,103 @@
+#ifndef PTOTO_H_
+#define PTOTO_H_
+
+#include "globule.h"
+#include <stdint.h>
+#include <stddef.h>
+#include <stdbool.h>
+#include "driver/usb_serial_jtag.h"
+#include "driver/usb_serial_jtag_vfs.h"
+
+typedef struct {
+	uint8_t tag;
+	uint16_t len;
+	const uint8_t *val;
+} tlv_packet_t;
+
+typedef struct {
+	char whoami[STR_LENGTH];
+	char hostname[STR_LENGTH];
+} pc_info_t;
+
+typedef struct {
+	uint8_t usage;
+	uint16_t clock;
+} cpu_core_entry_t;
+
+typedef struct {
+	char cpu_name[STR_LENGTH];
+	uint8_t total_usage;
+	uint8_t cores_count;
+	cpu_core_entry_t cpu_core[MAX_CPU_CORES];
+} cpu_info_t;
+
+typedef struct {
+	uint64_t total;
+	uint64_t free;
+	uint64_t avail;
+	uint8_t usage;
+} ram_info_t;
+
+typedef struct {
+	char sensor_name[STR_LENGTH];
+	uint16_t temp;
+} temp_entry_t;
+
+typedef struct {
+	temp_entry_t temp_sensor[MAX_TEMP_SENSORS];
+	uint8_t count;
+} temp_info_t;
+
+typedef struct {
+	uint8_t flags;
+	bool is_rota_flag;
+	bool is_hotplug_flag;
+	char dev_name[STR_LENGTH];
+	char mnt[STR_LENGTH];
+	char label[STR_LENGTH];
+	uint64_t total;
+	uint64_t used;
+	uint64_t avail;
+	uint8_t usage;
+} disk_entry_t;
+
+typedef struct {
+	disk_entry_t items[MAX_DISKS];
+	uint8_t count;
+} disk_info_t;
+
+typedef struct {
+	uint8_t type;
+	char ifname[STR_LENGTH];
+	uint8_t mac[6];
+	uint8_t ipv4[4];
+	uint64_t rx;
+	uint64_t tx;
+	char ssid[STR_LENGTH];
+	uint8_t signal; // Протокол не отсылает отрицательных чисел, минус просто срезается еще в начале
+} net_entry_t;
+
+typedef struct {
+	net_entry_t net_dev[MAX_NETWORK_DEV];
+	uint8_t count;
+} net_info_t;
+
+extern bool tlv_read_u8(const tlv_packet_t *pkt, size_t *offset, uint8_t *out);
+extern bool tlv_read_u16(const tlv_packet_t *pkt, size_t *offset, uint16_t *out);
+extern bool tlv_read_u32(const tlv_packet_t *pkt, size_t *offset, uint32_t *out);
+extern bool tlv_read_u64(const tlv_packet_t *pkt, size_t *offset, uint64_t *out);
+extern bool read_usb_data(uint8_t **rx_buffer, size_t **rx_position);
+extern bool parse_tlv(uint8_t *buf, size_t *pos, tlv_packet_t *data);
+extern void tlv_next(uint8_t *buf, size_t *pos, const tlv_packet_t *data);
+extern void tlv_copy_str(const tlv_packet_t *pkt, char *dst, size_t dst_size);
+extern bool tlv_copy_str2(const tlv_packet_t *pkt, size_t *offset, char *dst, size_t dst_size);
+extern bool tlv_copy_mac(const tlv_packet_t *pkt, size_t *offset, uint8_t mac[6]);
+extern bool tlv_copy_ip(const tlv_packet_t *pkt, size_t *offset, uint8_t ip[4]);
+extern bool parse_pc_info(const tlv_packet_t *pkt, pc_info_t *data);
+extern bool parse_cpu_info(const tlv_packet_t *pkt, cpu_info_t *data);
+extern bool parse_ram_info(const tlv_packet_t *pkt, ram_info_t *data);
+extern bool parse_temp_info(const tlv_packet_t *pkt, temp_info_t *data);
+extern bool parse_disks_info(const tlv_packet_t *pkt, disk_info_t *data);
+extern bool parse_net_info(const tlv_packet_t *pkt, net_info_t *data);
+
+#endif /* PTOTO_H_ */
