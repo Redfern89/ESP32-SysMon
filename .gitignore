@@ -1,6 +1,7 @@
 .pio/
 .vscode/
-__pycache__/
-*.pyc
-.venv/
-venv/
+managed_components/
+py-daemon/__pycache__/
+py-daemon/*.pyc
+py-daemon/.venv/
+py-daemon/venv/
