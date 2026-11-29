@@ -398,11 +398,11 @@ void ui_create_ram_cards(uint8_t ram_cards_count) {
 
         lv_obj_t *lbl_size = lv_label_create(ram_card);
         lv_label_set_text(lbl_size, "Size: --");
-        lv_obj_set_style_text_color(lbl_size, COL_TEXT_MUTED, 0);
-        lv_obj_set_style_text_font(lbl_size, &lv_font_montserrat_14, 0);
+        lv_obj_set_style_text_color(lbl_size, COL_TEXT_GREEN, 0);
+        lv_obj_set_style_text_font(lbl_size, &lv_font_montserrat_16, 0);
         lv_obj_set_width(lbl_size, 290);
         lv_label_set_long_mode(lbl_size, LV_LABEL_LONG_DOT);
-        lv_obj_set_pos(lbl_size, content_x +10, 66);
+        lv_obj_set_pos(lbl_size, content_x +10, 68);
 
 		ram_size_labels[i] = lbl_size;
 		ram_type_labels[i] = lbl_type;

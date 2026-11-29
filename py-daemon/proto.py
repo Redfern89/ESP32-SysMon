@@ -121,7 +121,6 @@ class Packer:
 	@classmethod
 	def pack_ram_info(cls, data: list) -> bytes:
 		packet = bytearray()
-		packet.extend(struct.pack(">B", len(data)))
 
 		for item in data:
 			packet.extend(cls.pack_str_easy(item['size']))
