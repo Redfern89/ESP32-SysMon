@@ -1,6 +1,6 @@
 #include "proto.h"
 
-bool tlv_read_u8(const tlv_packet_t *pkt, size_t *offset, uint8_t *out) {
+bool tlv_read_u8_entry(const tlv_packet_t *pkt, size_t *offset, uint8_t *out) {
 	if (*offset + 1 > pkt->len) return false;
 	
 	*out = pkt->val[*offset];
@@ -9,7 +9,7 @@ bool tlv_read_u8(const tlv_packet_t *pkt, size_t *offset, uint8_t *out) {
 	return true;
 }
 
-bool tlv_read_u16(const tlv_packet_t *pkt, size_t *offset, uint16_t *out) {
+bool tlv_read_u16_entry(const tlv_packet_t *pkt, size_t *offset, uint16_t *out) {
 	if (*offset + 2 > pkt->len) return false;
 	
 	const uint8_t *p = &pkt->val[*offset];
@@ -19,7 +19,7 @@ bool tlv_read_u16(const tlv_packet_t *pkt, size_t *offset, uint16_t *out) {
 	return true;
 }
 
-bool tlv_read_u32(const tlv_packet_t *pkt, size_t *offset, uint32_t *out) {
+bool tlv_read_u32_entry(const tlv_packet_t *pkt, size_t *offset, uint32_t *out) {
 	if (*offset + 4 > pkt->len) return false;
    
 	const uint8_t *p = &pkt->val[*offset];
@@ -33,7 +33,7 @@ bool tlv_read_u32(const tlv_packet_t *pkt, size_t *offset, uint32_t *out) {
 	return true;
 }
 
-bool tlv_read_u64(const tlv_packet_t *pkt, size_t *offset, uint64_t *out) {
+bool tlv_read_u64_entry(const tlv_packet_t *pkt, size_t *offset, uint64_t *out) {
 	if (*offset + 8 > pkt->len) return false;
    
 	const uint8_t *p = &pkt->val[*offset];
@@ -113,13 +113,7 @@ void tlv_next(uint8_t *buf, size_t *pos, const tlv_packet_t *data) {
     }
 }
 
-void tlv_copy_str(const tlv_packet_t *pkt, char *dst, size_t dst_size) {
-    size_t copy_len = (pkt->len < dst_size - 1) ? pkt->len : (dst_size - 1);
-    memcpy(dst, pkt->val, copy_len);
-    dst[copy_len] = '\0';
-}
-
-bool tlv_copy_str2(const tlv_packet_t *pkt, size_t *offset, char *dst, size_t dst_size) {
+bool tlv_copy_str(const tlv_packet_t *pkt, size_t *offset, char *dst, size_t dst_size) {
 	if (*offset + 2 > pkt->len) {
 		return false;
 	}
@@ -161,8 +155,8 @@ bool parse_pc_info(const tlv_packet_t *pkt, pc_info_t *data) {
 	size_t offset = 0;
 
 	if (pkt->tag == TLV_PCINFO_TAG) {
-		if (!tlv_copy_str2(pkt, &offset, data->whoami, sizeof(data->whoami))) return false;
-		if (!tlv_copy_str2(pkt, &offset, data->hostname, sizeof(data->hostname))) return false;
+		if (!tlv_copy_str(pkt, &offset, data->whoami, sizeof(data->whoami))) return false;
+		if (!tlv_copy_str(pkt, &offset, data->hostname, sizeof(data->hostname))) return false;
 	} else {
 		return false;
 	}
@@ -175,22 +169,22 @@ bool parse_cpu_info(const tlv_packet_t *pkt, cpu_info_t *data) {
 	size_t offset = 0;
 	uint8_t cpu_cores_safe = 0;
 
-	if (!tlv_copy_str2(pkt, &offset, data->cpu_name, sizeof(data->cpu_name))) return false;
-	if (!tlv_read_u8(pkt, &offset, &data->total_usage)) return false;
-	if (!tlv_read_u8(pkt, &offset, &data->cores_count)) return false;
+	if (!tlv_copy_str(pkt, &offset, data->cpu_name, sizeof(data->cpu_name))) return false;
+	if (!tlv_read_u8_entry(pkt, &offset, &data->total_usage)) return false;
+	if (!tlv_read_u8_entry(pkt, &offset, &data->cores_count)) return false;
 
-	// Если вдру прилетит какой-нибудь 128-ядерный Threadripper
+	// Если вдруг прилетит какой-нибудь 128-ядерный Threadripper
 	cpu_cores_safe = data->cores_count;
 	if (cpu_cores_safe > MAX_CPU_CORES) cpu_cores_safe = MAX_CPU_CORES;
 
 	for (uint8_t i = 0; i < cpu_cores_safe; i++) {
 		cpu_core_entry_t *cpu_core_entry = &data->cpu_core[i];
-		if (!tlv_read_u8(pkt, &offset, &cpu_core_entry->usage)) return false;
+		if (!tlv_read_u8_entry(pkt, &offset, &cpu_core_entry->usage)) return false;
 	}
 
 	for (uint8_t i = 0; i < cpu_cores_safe; i++) {
 		cpu_core_entry_t *cpu_core_entry = &data->cpu_core[i];
-		if (!tlv_read_u16(pkt, &offset, &cpu_core_entry->clock)) return false;
+		if (!tlv_read_u16_entry(pkt, &offset, &cpu_core_entry->clock)) return false;
 	}
 
 	return true;
@@ -201,9 +195,9 @@ bool parse_ram_info(const tlv_packet_t *pkt, ram_info_t *data) {
 	if (pkt->len < 24) return false;
 	size_t offset = 0;
 
-	if (!tlv_read_u64(pkt, &offset, &data->total)) return false;
-	if (!tlv_read_u64(pkt, &offset, &data->free)) return false;
-	if (!tlv_read_u64(pkt, &offset, &data->avail)) return false;
+	if (!tlv_read_u64_entry(pkt, &offset, &data->total)) return false;
+	if (!tlv_read_u64_entry(pkt, &offset, &data->free)) return false;
+	if (!tlv_read_u64_entry(pkt, &offset, &data->avail)) return false;
 
 	uint64_t used = (data->total >= data->avail) ? (data->total - data->avail) : 0;
 	data->usage = (data->total > 0) ? (uint8_t)((used * 100) / data->total) : 0;
@@ -218,8 +212,8 @@ bool parse_temp_info(const tlv_packet_t *pkt, temp_info_t *data) {
 
 	while (offset + 4 <= pkt->len && count < MAX_TEMP_SENSORS) {
 		temp_entry_t *temp_entry = &data->temp_sensor[count];
-		if (!tlv_copy_str2(pkt, &offset, temp_entry->sensor_name, sizeof(temp_entry->sensor_name))) return false;
-		if (!tlv_read_u16(pkt, &offset, &temp_entry->temp)) return false;
+		if (!tlv_copy_str(pkt, &offset, temp_entry->sensor_name, sizeof(temp_entry->sensor_name))) return false;
+		if (!tlv_read_u16_entry(pkt, &offset, &temp_entry->temp)) return false;
 
 		count++;
 	}
@@ -235,16 +229,17 @@ bool parse_disks_info(const tlv_packet_t *pkt, disk_info_t *data) {
 
 	while (offset + 31 <= pkt->len && count < MAX_DISKS) {
 		disk_entry_t *disk_entry = &data->items[count];
-		disk_entry->flags = pkt->val[offset++];
+
+		if (!tlv_read_u8_entry(pkt, &offset, &disk_entry->flags)) return false;
 		disk_entry->is_rota_flag    = (disk_entry->flags & (1 << IS_ROTA)) != 0;
 		disk_entry->is_hotplug_flag = (disk_entry->flags & (1 << IS_HOTPLUG)) != 0;
 
-		if (!tlv_copy_str2(pkt, &offset, disk_entry->dev_name, sizeof(disk_entry->dev_name))) return false;
-		if (!tlv_copy_str2(pkt, &offset, disk_entry->mnt, sizeof(disk_entry->mnt))) return false;
-		if (!tlv_copy_str2(pkt, &offset, disk_entry->label, sizeof(disk_entry->label))) return false;
-		if (!tlv_read_u64(pkt, &offset, &disk_entry->total)) return false;
-		if (!tlv_read_u64(pkt, &offset, &disk_entry->used)) return false;
-		if (!tlv_read_u64(pkt, &offset, &disk_entry->avail)) return false;
+		if (!tlv_copy_str(pkt, &offset, disk_entry->dev_name, sizeof(disk_entry->dev_name))) return false;
+		if (!tlv_copy_str(pkt, &offset, disk_entry->mnt, sizeof(disk_entry->mnt))) return false;
+		if (!tlv_copy_str(pkt, &offset, disk_entry->label, sizeof(disk_entry->label))) return false;
+		if (!tlv_read_u64_entry(pkt, &offset, &disk_entry->total)) return false;
+		if (!tlv_read_u64_entry(pkt, &offset, &disk_entry->used)) return false;
+		if (!tlv_read_u64_entry(pkt, &offset, &disk_entry->avail)) return false;
 
 		uint64_t used = (disk_entry->total >= disk_entry->avail) ? (disk_entry->total - disk_entry->avail) : 0;
 		disk_entry->usage = (disk_entry->total > 0) ? (uint8_t)((used * 100) / disk_entry->total) : 0;
@@ -264,14 +259,14 @@ bool parse_net_info(const tlv_packet_t *pkt, net_info_t *data) {
 	while (offset + 32 <= pkt->len && count < MAX_DISKS) {
 		net_entry_t *net_entry = &data->net_dev[count];
 
-		if (!tlv_read_u8(pkt, &offset, &net_entry->type)) return false;
-		if (!tlv_copy_str2(pkt, &offset, net_entry->ifname, sizeof(net_entry->ifname))) return false;
+		if (!tlv_read_u8_entry(pkt, &offset, &net_entry->type)) return false;
+		if (!tlv_copy_str(pkt, &offset, net_entry->ifname, sizeof(net_entry->ifname))) return false;
 		if (!tlv_copy_mac(pkt, &offset, net_entry->mac)) return false;
 		if (!tlv_copy_ip(pkt, &offset, net_entry->ipv4)) return false;
-		if (!tlv_read_u64(pkt, &offset, &net_entry->rx)) return false;
-		if (!tlv_read_u64(pkt, &offset, &net_entry->tx)) return false;
-		if (!tlv_copy_str2(pkt, &offset, net_entry->ssid, sizeof(net_entry->ssid))) return false;
-		if (!tlv_read_u8(pkt, &offset, &net_entry->signal)) return false;
+		if (!tlv_read_u64_entry(pkt, &offset, &net_entry->rx)) return false;
+		if (!tlv_read_u64_entry(pkt, &offset, &net_entry->tx)) return false;
+		if (!tlv_copy_str(pkt, &offset, net_entry->ssid, sizeof(net_entry->ssid))) return false;
+		if (!tlv_read_u8_entry(pkt, &offset, &net_entry->signal)) return false;
 
 		count++;
 	}
