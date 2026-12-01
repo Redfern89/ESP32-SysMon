@@ -13,10 +13,16 @@ void format_bytes(uint64_t bytes, char *buf, size_t buf_size) {
     }
 
     if (unit_idx == 0) {
-        // Байты выводим целым числом (например, "512 B")
         snprintf(buf, buf_size, "%llu %s", (unsigned long long)bytes, units[unit_idx]);
     } else {
-        // Остальное с 1 знаком после точки (например, "23.5 GB")
         snprintf(buf, buf_size, "%.1f %s", val, units[unit_idx]);
     }
+}
+
+void bin2mac(const uint8_t mac[6], char *buf, size_t buf_size) {
+    snprintf(buf, buf_size, "%02X:%02X:%02X:%02X:%02X:%02X", mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
+}
+
+void long2ip(const uint8_t ipv4[4], char *buf, size_t buf_size) {
+    snprintf(buf, buf_size, "%u.%u.%u.%u", ipv4[0], ipv4[1], ipv4[2], ipv4[3]);
 }

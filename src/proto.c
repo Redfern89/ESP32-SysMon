@@ -1,9 +1,78 @@
 #include "proto.h"
 
+bool read_usb_data(uint8_t **rx_buffer, size_t **rx_position) {
+	static uint8_t rx_buf[RX_BUFFER_SIZE];
+	static size_t rx_pos = 0;
+	
+	if (rx_pos >= RX_BUFFER_SIZE) {
+		rx_pos = 0;
+	}
+
+	int rx_length = usb_serial_jtag_read_bytes(rx_buf + rx_pos, RX_BUFFER_SIZE - rx_pos, pdMS_TO_TICKS(100));
+
+	if (rx_length > 0) {
+		rx_pos += rx_length;
+		*rx_buffer = rx_buf;
+		*rx_position = &rx_pos;
+		return true;
+	}
+
+	return false;
+}
+
+bool parse_tlv(uint8_t *buf, size_t *pos, tlv_packet_t *data) {
+	while (*pos >= TLV_MIN_BYTES) {
+
+		if (buf[0] != TLV_SYNC1 || buf[1] != TLV_SYNC2) {
+			memmove(buf, &buf[1], *pos - 1);
+			(*pos)--;
+			continue;
+		}
+
+		uint8_t tag = buf[2];
+		uint16_t len = ((uint16_t)buf[3] << 8) | buf[4];
+
+		if (tag < 0x01 || tag > 0x0A) {
+			memmove(buf, &buf[1], *pos - 1);
+			(*pos)--;
+			continue;
+		}
+
+		if (TLV_MIN_BYTES + len > RX_BUFFER_SIZE) {
+    		memmove(buf, &buf[2], *pos - 2);
+			*pos -= 2;
+	        continue;
+    	}
+
+		if (*pos < (size_t)(TLV_MIN_BYTES + len)) {
+			break;
+		}
+
+		data->tag = tag;
+		data->len = len;
+		data->val = &buf[TLV_MIN_BYTES];
+
+		return true;
+	}
+
+	return false;
+}
+
+void tlv_next(uint8_t *buf, size_t *pos, const tlv_packet_t *data) {
+    size_t packet_size = TLV_MIN_BYTES + data->len;
+    if (*pos >= packet_size) {
+        size_t remaining = *pos - packet_size;
+        if (remaining > 0) {
+            memmove(buf, buf + packet_size, remaining);
+        }
+        *pos = remaining;
+    }
+}
+
 bool tlv_read_u8_entry(const tlv_packet_t *pkt, size_t *offset, uint8_t *out) {
 	if (*offset + 1 > pkt->len) return false;
 	
-	*out = pkt->val[*offset];
+	*out = (uint8_t)pkt->val[*offset];
 	*offset += 1;
 
 	return true;
@@ -51,76 +120,6 @@ bool tlv_read_u64_entry(const tlv_packet_t *pkt, size_t *offset, uint64_t *out) 
 	return true;
 }
 
-bool read_usb_data(uint8_t **rx_buffer, size_t **rx_position) {
-	static uint8_t rx_buf[RX_BUFFER_SIZE];
-	static size_t rx_pos = 0;
-	
-	if (rx_pos >= RX_BUFFER_SIZE) {
-		rx_pos = 0;
-	}
-
-	int rx_length = usb_serial_jtag_read_bytes(rx_buf + rx_pos, RX_BUFFER_SIZE - rx_pos, pdMS_TO_TICKS(100));
-
-	if (rx_length > 0) {
-		rx_pos += rx_length;
-		*rx_buffer = rx_buf;
-		*rx_position = &rx_pos;
-		return true;
-	}
-
-	return false;
-}
-
-bool parse_tlv(uint8_t *buf, size_t *pos, tlv_packet_t *data) {
-	while (*pos >= TLV_MIN_BYTES) {
-
-		if (buf[0] != TLV_SYNC1 || buf[1] != TLV_SYNC2) {
-			memmove(buf, &buf[1], *pos - 1);
-			(*pos)--;
-			continue;
-		}
-
-		uint8_t tag = buf[2];
-		uint16_t len = ((uint16_t)buf[3] << 8) | buf[4];
-
-		if (tag < 0x01 || tag > 0x0A) {
-			memmove(buf, &buf[1], *pos - 1);
-			(*pos)--;
-
-			continue;
-		}
-
-		if (TLV_MIN_BYTES + len > RX_BUFFER_SIZE) {
-    		memmove(buf, &buf[2], *pos - 2);
-			*pos -= 2;
-	        continue;
-    	}
-
-		if (*pos < (size_t)(TLV_MIN_BYTES + len)) {
-			break;
-		}
-
-		data->tag = tag;
-		data->len = len;
-		data->val = &buf[TLV_MIN_BYTES];
-
-		return true;
-	}
-
-	return false;
-}
-
-void tlv_next(uint8_t *buf, size_t *pos, const tlv_packet_t *data) {
-    size_t packet_size = TLV_MIN_BYTES + data->len;
-    if (*pos >= packet_size) {
-        size_t remaining = *pos - packet_size;
-        if (remaining > 0) {
-            memmove(buf, buf + packet_size, remaining);
-        }
-        *pos = remaining;
-    }
-}
-
 bool tlv_copy_str_entry(const tlv_packet_t *pkt, size_t *offset, char *dst, size_t dst_size) {
 	if (*offset + 2 > pkt->len) {
 		return false;
@@ -141,7 +140,7 @@ bool tlv_copy_str_entry(const tlv_packet_t *pkt, size_t *offset, char *dst, size
 	return true;
 }
 
-bool tlv_copy_mac(const tlv_packet_t *pkt, size_t *offset, uint8_t mac[6]) {
+bool tlv_copy_mac_entry(const tlv_packet_t *pkt, size_t *offset, uint8_t mac[6]) {
 	if (*offset + 6 > pkt->len) return false;
 	
 	memcpy(mac, &pkt->val[*offset], 6);
@@ -150,7 +149,7 @@ bool tlv_copy_mac(const tlv_packet_t *pkt, size_t *offset, uint8_t mac[6]) {
 	return true;
 }
 
-bool tlv_copy_ip(const tlv_packet_t *pkt, size_t *offset, uint8_t ip[4]) {
+bool tlv_copy_ip_entry(const tlv_packet_t *pkt, size_t *offset, uint8_t ip[4]) {
 	if (*offset + 4 > pkt->len) return false;
 	
 	memcpy(ip, &pkt->val[*offset], 4);
@@ -292,8 +291,8 @@ bool parse_net_info(const tlv_packet_t *pkt, net_info_t *data) {
 
 		if (!tlv_read_u8_entry(pkt, &offset, &net_entry->type)) return false;
 		if (!tlv_copy_str_entry(pkt, &offset, net_entry->ifname, sizeof(net_entry->ifname))) return false;
-		if (!tlv_copy_mac(pkt, &offset, net_entry->mac)) return false;
-		if (!tlv_copy_ip(pkt, &offset, net_entry->ipv4)) return false;
+		if (!tlv_copy_mac_entry(pkt, &offset, net_entry->mac)) return false;
+		if (!tlv_copy_ip_entry(pkt, &offset, net_entry->ipv4)) return false;
 		if (!tlv_read_u64_entry(pkt, &offset, &net_entry->rx)) return false;
 		if (!tlv_read_u64_entry(pkt, &offset, &net_entry->tx)) return false;
 		if (!tlv_copy_str_entry(pkt, &offset, net_entry->ssid, sizeof(net_entry->ssid))) return false;

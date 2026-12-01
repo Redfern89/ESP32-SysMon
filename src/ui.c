@@ -604,9 +604,8 @@ void ui_update_net_card(uint8_t card, uint8_t type, const char *ifname, const ui
 	char mac_str[18];
 	char ip_str[16];
 
-	snprintf(mac_str, sizeof(mac_str), "%02X:%02X:%02X:%02X:%02X:%02X", mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
-	snprintf(ip_str, sizeof(ip_str), "%u.%u.%u.%u", ipv4[0], ipv4[1], ipv4[2], ipv4[3]);
-
+	bin2mac(mac, mac_str, sizeof(mac_str));
+	long2ip(ipv4, ip_str, sizeof(ip_str));
 	format_bytes(rx, rx_h, sizeof(rx_h));
 	format_bytes(tx, tx_h, sizeof(tx_h));
 
@@ -686,8 +685,6 @@ void ui_update_disk_card(uint8_t lbl, const char *name, const char *label, const
 	} else {
 		lv_label_set_text(disk_label_labels[lbl], "");
 	}
-
-
 }
 
 void ui_update_header(const char *whoami, const char *hostname) {

@@ -96,16 +96,21 @@ typedef struct {
 	uint8_t count;
 } net_info_t;
 
+/* Proto functions */
+extern bool read_usb_data(uint8_t **rx_buffer, size_t **rx_position);
+extern bool parse_tlv(uint8_t *buf, size_t *pos, tlv_packet_t *data);
+extern void tlv_next(uint8_t *buf, size_t *pos, const tlv_packet_t *data);
+
+/* Copy functions */
 extern bool tlv_read_u8_entry(const tlv_packet_t *pkt, size_t *offset, uint8_t *out);
 extern bool tlv_read_u16_entry(const tlv_packet_t *pkt, size_t *offset, uint16_t *out);
 extern bool tlv_read_u32_entry(const tlv_packet_t *pkt, size_t *offset, uint32_t *out);
 extern bool tlv_read_u64_entry(const tlv_packet_t *pkt, size_t *offset, uint64_t *out);
-extern bool read_usb_data(uint8_t **rx_buffer, size_t **rx_position);
-extern bool parse_tlv(uint8_t *buf, size_t *pos, tlv_packet_t *data);
-extern void tlv_next(uint8_t *buf, size_t *pos, const tlv_packet_t *data);
 extern bool tlv_copy_str_entry(const tlv_packet_t *pkt, size_t *offset, char *dst, size_t dst_size);
-extern bool tlv_copy_mac(const tlv_packet_t *pkt, size_t *offset, uint8_t mac[6]);
-extern bool tlv_copy_ip(const tlv_packet_t *pkt, size_t *offset, uint8_t ip[4]);
+extern bool tlv_copy_mac_entry(const tlv_packet_t *pkt, size_t *offset, uint8_t mac[6]);
+extern bool tlv_copy_ip_entry(const tlv_packet_t *pkt, size_t *offset, uint8_t ip[4]);
+
+/* Parser functions*/
 extern bool parse_pc_info(const tlv_packet_t *pkt, pc_info_t *data);
 extern bool parse_cpu_info(const tlv_packet_t *pkt, cpu_info_t *data);
 extern bool parse_ram_stats(const tlv_packet_t *pkt, ram_stats_t *data);

@@ -95,8 +95,6 @@ class Packer:
 			return cls.IP_EMPTY
 		try:
 			octets = [int(p) for p in parts]
-			
-			# Проверяем, что каждое число от 0 до 255
 			if any(o < 0 or o > 255 for o in octets):
 				return cls.IP_EMPTY
 
