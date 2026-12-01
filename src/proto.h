@@ -8,6 +8,13 @@
 #include "driver/usb_serial_jtag.h"
 #include "driver/usb_serial_jtag_vfs.h"
 
+#define SYNC1_IDX    0
+#define SYNC2_IDX    1
+#define TAG_IDX      2
+#define TAG_LEN_IDX1 3
+#define TAG_LEN_IDX2 4
+#define PAYLOAD_IDX  5
+
 typedef struct {
 	uint8_t tag;
 	uint16_t len;

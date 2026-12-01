@@ -15,61 +15,11 @@ class Packer:
 	IP_EMPTY              : bytes = b"\x00\x00\x00\x00"
 	MAC_EMPTY             : bytes = b"\x00\x00\x00\x00\x00\x00"
 
-	@classmethod
-	def _pack_int_list(cls, tag: int, value: list[int], fmt_char: str) -> bytes | None:
-		if not value:
-			return None
-
-		values = [int(b) for b in value]
-		payload = struct.pack(f">{len(values)}{fmt_char}", *values)
-		return struct.pack(">BH", tag, len(payload)) + payload
-
-	@classmethod
-	def pack_str(cls, tag: int, value: str) -> bytes:
-		enc_value = value.encode('utf-8', errors='ignore')
-		return struct.pack(f">BH{len(enc_value)}s", tag, len(enc_value), enc_value)
 
 	@classmethod
 	def pack_str_easy(cls, value: str) -> bytes:
 		enc_value = value.encode('utf-8', errors='ignore')
 		return struct.pack(f">H{len(enc_value)}s", len(enc_value), enc_value)
-
-	@classmethod
-	def pack_u8(cls, tag: int, value: int):
-		return struct.pack(">BHB", tag, 1, value)
-
-	@classmethod
-	def pack_u16(cls, tag: int, value: int):
-		return struct.pack(">BHH", tag, 2, value)
-
-	@classmethod
-	def pack_u32(cls, tag: int, value: int):
-		return struct.pack(">BHI", tag, 4, value)
-
-	@classmethod
-	def pack_u64(cls, tag: int, value: int):
-		return struct.pack(">BHQ", tag, 8, value)
-
-	@classmethod
-	def pack_u8_list(cls, tag: int, value: list[int]) -> bytes | None:
-		return cls._pack_int_list(tag, value, "B")
-
-	@classmethod
-	def pack_u16_list(cls, tag: int, value: list[int]) -> bytes | None:
-		return cls._pack_int_list(tag, value, "H")
-
-	@classmethod
-	def pack_u32_list(cls, tag: int, value: list[int]) -> bytes | None:
-		return cls._pack_int_list(tag, value, "I")
-
-	@classmethod
-	def pack_u64_list(cls, tag: int, value: list[int]) -> bytes | None:
-		return cls._pack_int_list(tag, value, "Q")
-
-	@classmethod
-	def net2bin(cls, value: str) -> bytes:
-		clean_data = value.replace(":", "").replace("-", "").replace(".", "")
-		return bytes.fromhex(clean_data)
 
 	@classmethod
 	def pack_tlv(cls, tag: int, payload: bytes) -> bytes:

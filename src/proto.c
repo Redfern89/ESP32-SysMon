@@ -23,14 +23,14 @@ bool read_usb_data(uint8_t **rx_buffer, size_t **rx_position) {
 bool parse_tlv(uint8_t *buf, size_t *pos, tlv_packet_t *data) {
 	while (*pos >= TLV_MIN_BYTES) {
 
-		if (buf[0] != TLV_SYNC1 || buf[1] != TLV_SYNC2) {
+		if (buf[SYNC1_IDX] != TLV_SYNC1 || buf[SYNC2_IDX] != TLV_SYNC2) { // A magic header 0x55, 0xAA
 			memmove(buf, &buf[1], *pos - 1);
 			(*pos)--;
 			continue;
 		}
 
-		uint8_t tag = buf[2];
-		uint16_t len = ((uint16_t)buf[3] << 8) | buf[4];
+		uint8_t tag = buf[TAG_IDX]	;
+		uint16_t len = ((uint16_t)buf[TAG_LEN_IDX1] << 8) | buf[TAG_LEN_IDX2];
 
 		if (tag < 0x01 || tag > 0x0A) {
 			memmove(buf, &buf[1], *pos - 1);
@@ -50,7 +50,7 @@ bool parse_tlv(uint8_t *buf, size_t *pos, tlv_packet_t *data) {
 
 		data->tag = tag;
 		data->len = len;
-		data->val = &buf[TLV_MIN_BYTES];
+		data->val = &buf[PAYLOAD_IDX];
 
 		return true;
 	}
