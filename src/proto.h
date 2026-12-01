@@ -18,6 +18,9 @@ typedef struct {
 	char whoami[STR_LENGTH];
 	char hostname[STR_LENGTH];
 	char os_name[STR_LENGTH];
+	char uptime[STR_LENGTH];
+	char load_avg[STR_LENGTH];
+	char kernel_version[STR_LENGTH];
 } pc_info_t;
 
 typedef struct {

@@ -5,7 +5,7 @@ import glob
 import os
 import re
 import json
-import time
+import socket
 
 from proto import Packer
 from transliterate import translit
@@ -73,15 +73,31 @@ class SysInfo:
 		return cls._run_cmd('uptime -p')
 
 	@classmethod
+	def load_avg(cls) -> str | None:
+		try:
+			with open('/proc/loadavg', 'r') as avg_f:
+				return avg_f.read().strip()
+		except (OSError):
+			return None
+
+	@classmethod
+	def get_default_ip(cls) -> str:
+		try:
+			with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+				s.connect(("8.8.8.8", 80))
+				return s.getsockname()
+		except OSError:
+			return "127.0.0.1"
+
+
+	@classmethod
 	def get_ram_info(cls) -> list[dict] | None:
 		result = cls._run_cmd("dmidecode -t memory")
 		if not result:
 			return None
 
 		modules = []
-		# Разбиваем вывод на отдельные DMI-секции
 		for block in result.split("\nHandle "):
-			# Нас интересуют только сами слоты памяти (Memory Device), а не контроллеры
 			if "Memory Device" not in block:
 				continue
 
@@ -92,7 +108,6 @@ class SysInfo:
 					info[key.strip()] = val.strip()
 
 			size = info.get("Size", "")
-			# Пропускаем пустые слоты на материнке
 			if not size or "No Module Installed" in size:
 				continue
 
@@ -100,7 +115,6 @@ class SysInfo:
 				"size": size,
 				"manufacturer": info.get("Manufacturer", "Unknown"),
 				"part_number": info.get("Part Number", "Unknown"),
-				# Бонусом часто бывает полезно для монитора:
 				"speed": info.get("Configured Memory Speed")
 				or info.get("Speed", "Unknown"),
 				"type": info.get("Type", "Unknown"),

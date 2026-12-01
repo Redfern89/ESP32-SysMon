@@ -55,7 +55,10 @@ class SysMon_Daemon:
 		pc_info = Packer.pack_computer_info(
 			whoami=SysInfo.whoami(),
 			hostname=SysInfo.hostname(),
-			os_name=SysInfo.get_os_name()
+			os_name=SysInfo.get_os_name(),
+			uptime=SysInfo.uptime(),
+			load_avg=SysInfo.load_avg(),
+			kernel_version=SysInfo.get_kernel_version()
 		)
 		cpu_info = Packer.pack_processor_info(
 			cpu_name=SysInfo.get_cpu_name(),

@@ -165,6 +165,9 @@ bool parse_pc_info(const tlv_packet_t *pkt, pc_info_t *data) {
 		if (!tlv_copy_str_entry(pkt, &offset, data->whoami, sizeof(data->whoami))) return false;
 		if (!tlv_copy_str_entry(pkt, &offset, data->hostname, sizeof(data->hostname))) return false;
 		if (!tlv_copy_str_entry(pkt, &offset, data->os_name, sizeof(data->os_name))) return false;
+		if (!tlv_copy_str_entry(pkt, &offset, data->uptime, sizeof(data->uptime))) return false;
+		if (!tlv_copy_str_entry(pkt, &offset, data->load_avg, sizeof(data->load_avg))) return false;
+		if (!tlv_copy_str_entry(pkt, &offset, data->kernel_version, sizeof(data->kernel_version))) return false;
 	} else {
 		return false;
 	}

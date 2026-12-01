@@ -103,11 +103,14 @@ class Packer:
 			return cls.IP_EMPTY
 
 	@classmethod
-	def pack_computer_info(cls, whoami: str, hostname: str, os_name: str) -> bytes:
+	def pack_computer_info(cls, whoami: str, hostname: str, os_name: str, uptime: str, load_avg: str, kernel_version: str) -> bytes:
 		packet = bytearray()
 		packet.extend(cls.pack_str_easy(whoami))
 		packet.extend(cls.pack_str_easy(hostname))
 		packet.extend(cls.pack_str_easy(os_name))
+		packet.extend(cls.pack_str_easy(uptime))
+		packet.extend(cls.pack_str_easy(load_avg))
+		packet.extend(cls.pack_str_easy(kernel_version))
 
 		return cls.pack_tlv(cls.TLV_PCINFO_TAG, bytes(packet))
 
