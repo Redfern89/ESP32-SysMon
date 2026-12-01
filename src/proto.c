@@ -73,28 +73,36 @@ bool read_usb_data(uint8_t **rx_buffer, size_t **rx_position) {
 
 bool parse_tlv(uint8_t *buf, size_t *pos, tlv_packet_t *data) {
 	while (*pos >= TLV_MIN_BYTES) {
-		uint8_t tag = buf[0];
-		uint16_t len = ((uint16_t)buf[1] << 8) | buf[2];
+
+		if (buf[0] != TLV_SYNC1 || buf[1] != TLV_SYNC2) {
+			memmove(buf, &buf[1], *pos - 1);
+			(*pos)--;
+			continue;
+		}
+
+		uint8_t tag = buf[2];
+		uint16_t len = ((uint16_t)buf[3] << 8) | buf[4];
 
 		if (tag < 0x01 || tag > 0x0A) {
-			memmove(buf, buf + 1, *pos - 1);
+			memmove(buf, &buf[1], *pos - 1);
 			(*pos)--;
 
 			continue;
 		}
 
-		if (3 + len > RX_BUFFER_SIZE) {
-    		*pos = 0;
-	        break;
+		if (TLV_MIN_BYTES + len > RX_BUFFER_SIZE) {
+    		memmove(buf, &buf[2], *pos - 2);
+			*pos -= 2;
+	        continue;
     	}
 
-		if (*pos < (size_t)(3 + len)) {
+		if (*pos < (size_t)(TLV_MIN_BYTES + len)) {
 			break;
 		}
 
 		data->tag = tag;
 		data->len = len;
-		data->val = &buf[3];
+		data->val = &buf[TLV_MIN_BYTES];
 
 		return true;
 	}
@@ -157,6 +165,7 @@ bool parse_pc_info(const tlv_packet_t *pkt, pc_info_t *data) {
 	if (pkt->tag == TLV_PCINFO_TAG) {
 		if (!tlv_copy_str_entry(pkt, &offset, data->whoami, sizeof(data->whoami))) return false;
 		if (!tlv_copy_str_entry(pkt, &offset, data->hostname, sizeof(data->hostname))) return false;
+		if (!tlv_copy_str_entry(pkt, &offset, data->os_name, sizeof(data->os_name))) return false;
 	} else {
 		return false;
 	}
@@ -191,7 +200,7 @@ bool parse_cpu_info(const tlv_packet_t *pkt, cpu_info_t *data) {
 }
 
 bool parse_ram_stats(const tlv_packet_t *pkt, ram_stats_t *data) {
-	if (pkt->tag != TLV_RAM_STATS) return false;
+	if (pkt->tag != TLV_RAM_STATS_TAG) return false;
 	if (pkt->len < 24) return false;
 	size_t offset = 0;
 
@@ -206,12 +215,10 @@ bool parse_ram_stats(const tlv_packet_t *pkt, ram_stats_t *data) {
 }
 
 bool parse_ram_info(const tlv_packet_t *pkt, ram_info_t *data) {
-	if (pkt->tag != TLV_RAM_INFO) return false;
+	if (pkt->tag != TLV_RAM_INFO_TAG) return false;
 	if (pkt->len < 11) return false;
 	size_t offset = 0;
 	uint8_t count = 0;
-
-	//if (!tlv_read_u8_entry(pkt, &offset, &data->count)) return false;
 
 	while (offset + 11 <= pkt->len && count < MAX_RAM_MODULES) {
 		ram_entry_t *ram_entry = &data->ram_module[count];
@@ -230,7 +237,7 @@ bool parse_ram_info(const tlv_packet_t *pkt, ram_info_t *data) {
 }
 
 bool parse_temp_info(const tlv_packet_t *pkt, temp_info_t *data) {
-	if (pkt->tag != TLV_TEMP_INFO) return false;
+	if (pkt->tag != TLV_TEMP_INFO_TAG) return false;
 	size_t offset = 0;
 	uint8_t count = 0;
 
@@ -247,7 +254,7 @@ bool parse_temp_info(const tlv_packet_t *pkt, temp_info_t *data) {
 }
 
 bool parse_disks_info(const tlv_packet_t *pkt, disk_info_t *data) {
-	if (pkt->tag != TLV_DISKS_INFO) return false;
+	if (pkt->tag != TLV_DISKS_INFO_TAG) return false;
 	size_t offset = 0;
 	uint8_t count = 0;
 
@@ -276,7 +283,7 @@ bool parse_disks_info(const tlv_packet_t *pkt, disk_info_t *data) {
 }
 
 bool parse_net_info(const tlv_packet_t *pkt, net_info_t *data) {
-	if (pkt->tag != TLV_NET_INFO) return false;
+	if (pkt->tag != TLV_NET_INFO_TAG) return false;
 	size_t offset = 0;
 	uint8_t count = 0;
 

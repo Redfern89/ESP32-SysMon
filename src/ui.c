@@ -340,7 +340,7 @@ void ui_create_ram_cards(uint8_t ram_cards_count) {
     const int area_w = 460;
     const int gap_x = 4;
     const int gap_y = 8;
-    const int row_h = 95;
+    const int row_h = 100;
     const int content_x = 64; // отступ справа от иконки hdd64 (64px + 10px)
 
     // Если дисков много (больше 3), разрешаем вертикальный скролл на tile3
@@ -442,9 +442,9 @@ void ui_create_disk_cards(uint8_t disks_count) {
 		lv_obj_set_scrollable(disk_card, false);
 
         // Иконка слева
-        lv_obj_t *disk_img = lv_image_create(disk_card);
-        lv_image_set_src(disk_img, &hdd64);
-        lv_obj_align(disk_img, LV_ALIGN_LEFT_MID, -5, 0);
+        lv_obj_t *disk_icon = lv_image_create(disk_card);
+        lv_image_set_src(disk_icon, &hdd64);
+        lv_obj_align(disk_icon, LV_ALIGN_LEFT_MID, -5, 0);
 
         // Верхняя строка: Имя устройства (слева) и Объём used/total (справа)
         lv_obj_t *lbl_disk_name = lv_label_create(disk_card);
@@ -499,7 +499,7 @@ void ui_create_disk_cards(uint8_t disks_count) {
         lv_obj_set_style_radius(bar_disk_usage, 4, LV_PART_INDICATOR);
 
 		disks_cards[i]       = disk_card;
-		disk_icons[i]       = disk_img;
+		disk_icons[i]        = disk_icon;
         disk_name_labels[i]  = lbl_disk_name;
         disk_size_labels[i]  = lbl_disk_size;
 		disk_label_labels[i] = lbl_disk_label;
@@ -610,7 +610,7 @@ void ui_update_net_card(uint8_t card, uint8_t type, const char *ifname, const ui
 	format_bytes(rx, rx_h, sizeof(rx_h));
 	format_bytes(tx, tx_h, sizeof(tx_h));
 
-	if (type == 3) {
+	if (type == NET_DEV_TYPE_WIFI) {
 		if (signal == 0 || signal >= 80) {
 			lv_image_set_src(net_icons[card], &wifi64_10);  // слабый сигнал (-80 dBm и хуже) или нет связи
 		} else if (signal >= 68) {
@@ -633,8 +633,10 @@ void ui_update_net_card(uint8_t card, uint8_t type, const char *ifname, const ui
 		} else {
 			lv_label_set_text(net_ssid_labels[card], LV_SYMBOL_WIFI " Disconnected");
 		}
-	} else if (type == 1 || type == 2) {
+	} else if (type == NET_DEV_TYPE_TUN || type == NET_DEV_TYPE_TAP) {
 		lv_image_set_src(net_icons[card], &tunnel64);
+	} else if (type == NET_DEV_TYPE_ETH) {
+		lv_image_set_src(net_icons[card], &eth64);
 	}
 
 	lv_label_set_text(net_ifname_labels[card], ifname);
@@ -656,7 +658,7 @@ void ui_update_disk_card(uint8_t lbl, const char *name, const char *label, const
 	lv_label_set_text_fmt(disk_size_labels[lbl], "%s / %s", used_h, total_h);
 	lv_label_set_text(disk_mnt_labels[lbl], mnt);
 	lv_bar_set_value(disk_mnt_bars[lbl], usage, LV_ANIM_ON);
-	lv_label_set_text_fmt(disk_perc_labels[lbl], "%d%% (%s free)", usage, avail_h);
+	lv_label_set_text_fmt(disk_perc_labels[lbl], "%u%% (%s free)", usage, avail_h);
 	lv_obj_set_style_bg_color(disk_mnt_bars[lbl], usage > 80 ? COL_WARN_ACCENT : COL_RAM_ACCENT, LV_PART_INDICATOR);
 
 	if (!rota_flag) {
@@ -734,14 +736,14 @@ void ui_update_cpu_name(const char *cpu_name) {
 }
 
 void ui_update_cpu_usage(int value) {
-	lv_label_set_text_fmt(label_cpu_val, "%d%%", value);
+	lv_label_set_text_fmt(label_cpu_val, "%u%%", value);
 	lv_bar_set_value(bar_cpu, value, LV_ANIM_ON);
 	lv_obj_set_style_bg_color(bar_cpu, value > 80 ? COL_WARN_ACCENT : COL_CPU_ACCENT, LV_PART_INDICATOR);
 	lv_chart_set_next_value(cpu_chart, cpu_ser, value);
 }
 
 void ui_update_ram_usage(int value) {
-	lv_label_set_text_fmt(label_ram_val, "%d%%", value);
+	lv_label_set_text_fmt(label_ram_val, "%u%%", value);
 	lv_bar_set_value(bar_ram, value, LV_ANIM_ON);
 	lv_obj_set_style_bg_color(bar_ram, value > 80 ? COL_WARN_ACCENT : COL_RAM_ACCENT, LV_PART_INDICATOR);
 }
@@ -757,7 +759,7 @@ void ui_update_ram_stats(uint64_t total, uint64_t free, uint64_t avail, uint8_t 
 
 	lv_label_set_text_fmt(label_mem_title, "Total: %s\nFree: %s\nAvail: %s", total_h, free_h, avail_h);
 
-	lv_label_set_text_fmt(label_ram_val, "%d%%", usage);
+	lv_label_set_text_fmt(label_ram_val, "%u%%", usage);
 	lv_bar_set_value(bar_ram, usage, LV_ANIM_ON);
 	lv_obj_set_style_bg_color(bar_ram, usage > 80 ? COL_WARN_ACCENT : COL_RAM_ACCENT, LV_PART_INDICATOR);
 }

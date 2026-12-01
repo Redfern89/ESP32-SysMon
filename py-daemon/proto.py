@@ -1,6 +1,20 @@
 import struct
 
 class Packer:
+
+	TLV_SYNC1             : int = 0x55
+	TLV_SYNC2             : int = 0xAA
+	TLV_MIN_BYTES         : int = 5
+	TLV_PCINFO_TAG        : int = 0x01
+	TLV_CPUINFO_TAG       : int = 0x02
+	TLV_RAM_STATS_TAG     : int = 0x03
+	TLV_TEMP_INFO_TAG     : int = 0x04
+	TLV_DISKS_INFO_TAG    : int = 0x05
+	TLV_NET_INFO_TAG      : int = 0x06
+	TLV_RAM_INFO_TAG      : int = 0x07
+	IP_EMPTY              : bytes = b"\x00\x00\x00\x00"
+	MAC_EMPTY             : bytes = b"\x00\x00\x00\x00\x00\x00"
+
 	@classmethod
 	def _pack_int_list(cls, tag: int, value: list[int], fmt_char: str) -> bytes | None:
 		if not value:
@@ -58,33 +72,37 @@ class Packer:
 		return bytes.fromhex(clean_data)
 
 	@classmethod
+	def pack_tlv(cls, tag: int, payload: bytes) -> bytes:
+		return struct.pack(">BBBH", cls.TLV_SYNC1, cls.TLV_SYNC2, tag, len(payload)) + payload
+
+	@classmethod
 	def mac2bin(cls, mac: str) -> bytes:
 		parts = mac.strip().replace('-', ':').split(':')
 		
 		if len(parts) != 6 or any(len(p) != 2 for p in parts):
-			return b"\x00\x00\x00\x00\x00\x00"
+			return cls.MAC_EMPTY
 
 		try:
 			return bytes.fromhex(''.join(parts))
 		except ValueError:
-			return b"\x00\x00\x00\x00\x00\x00"
+			return cls.MAC_EMPTY
 
 	@classmethod
 	def ip2long(cls, ip: str) -> bytes:
 		parts = ip.strip().split('.')
 		
 		if len(parts) != 4:
-			return b"\x00\x00\x00\x00"
+			return cls.IP_EMPTY
 		try:
 			octets = [int(p) for p in parts]
 			
 			# Проверяем, что каждое число от 0 до 255
 			if any(o < 0 or o > 255 for o in octets):
-				return b"\x00\x00\x00\x00"
+				return cls.IP_EMPTY
 
 			return bytes(octets)
 		except ValueError:
-			return b"\x00\x00\x00\x00"
+			return cls.IP_EMPTY
 
 	@classmethod
 	def pack_computer_info(cls, whoami: str, hostname: str, os_name: str) -> bytes:
@@ -93,8 +111,7 @@ class Packer:
 		packet.extend(cls.pack_str_easy(hostname))
 		packet.extend(cls.pack_str_easy(os_name))
 
-		payload = bytes(packet)
-		return struct.pack(">BH", 0x01, len(payload)) + payload
+		return cls.pack_tlv(cls.TLV_PCINFO_TAG, bytes(packet))
 
 	@classmethod
 	def pack_processor_info(cls, cpu_name: str, usage: int, cores_usage: list, clocks: list) -> bytes:
@@ -105,8 +122,7 @@ class Packer:
 		packet.extend(struct.pack(f">{len(cores_usage)}B", *cores_usage))
 		packet.extend(struct.pack(f">{len(clocks)}H", *clocks))
 
-		payload = bytes(packet)
-		return struct.pack(">BH", 0x02, len(payload)) + payload
+		return cls.pack_tlv(cls.TLV_CPUINFO_TAG, bytes(packet))
 
 	@classmethod
 	def pack_ram_stats(cls, data: dict) -> bytes:
@@ -115,8 +131,7 @@ class Packer:
 		packet.extend(struct.pack(">Q", data['free']))
 		packet.extend(struct.pack(">Q", data['avail']))
 
-		payload = bytes(packet)
-		return struct.pack(">BH", 0x03, len(payload)) + payload
+		return cls.pack_tlv(cls.TLV_RAM_STATS_TAG, bytes(packet))
 
 	@classmethod
 	def pack_ram_info(cls, data: list) -> bytes:
@@ -129,8 +144,7 @@ class Packer:
 			packet.extend(cls.pack_str_easy(item['speed']))
 			packet.extend(cls.pack_str_easy(item['type']))
 
-		paylaod = bytes(packet)
-		return struct.pack(">BH", 0x07, len(paylaod)) + paylaod
+		return cls.pack_tlv(cls.TLV_RAM_INFO_TAG, bytes(packet))
 
 	@classmethod
 	def pack_temp_sensors(cls, data: list) -> bytes:
@@ -139,8 +153,7 @@ class Packer:
 			packet.extend(cls.pack_str_easy(item['sensor_name']))
 			packet.extend(struct.pack(">H", item['temp']))
 
-		payload = bytes(packet)
-		return struct.pack(">BH", 0x04, len(payload)) + payload
+		return cls.pack_tlv(cls.TLV_TEMP_INFO_TAG, bytes(packet))
 
 	@classmethod
 	def pack_block_devices(cls, data: list) -> bytes | None:
@@ -175,8 +188,7 @@ class Packer:
 			packet.extend(struct.pack(">Q", item['used']))
 			packet.extend(struct.pack(">Q", item['avail']))
 
-		payload = bytes(packet)
-		return struct.pack(">BH", 0x05, len(payload)) + payload
+		return cls.pack_tlv(cls.TLV_DISKS_INFO_TAG, bytes(packet))
 
 	@classmethod
 	def pack_net_devices(cls, data: list) -> bytes | None:
@@ -195,5 +207,4 @@ class Packer:
 			packet.extend(cls.pack_str_easy(item['ssid']))
 			packet.extend(struct.pack(">B", item['signal']))
 
-		payload = bytes(packet)
-		return struct.pack(">BH", 0x06, len(payload)) + payload
+		return cls.pack_tlv(cls.TLV_NET_INFO_TAG, bytes(packet))

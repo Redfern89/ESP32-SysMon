@@ -17,6 +17,7 @@ typedef struct {
 typedef struct {
 	char whoami[STR_LENGTH];
 	char hostname[STR_LENGTH];
+	char os_name[STR_LENGTH];
 } pc_info_t;
 
 typedef struct {

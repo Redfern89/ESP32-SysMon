@@ -30,17 +30,23 @@
 #define MAX_NETWORK_DEV  8
 #define MAX_RAM_MODULES  24
 
-#define TLV_MIN_BYTES   3
-#define TLV_PCINFO_TAG  0x01
-#define TLV_CPUINFO_TAG 0x02
-#define TLV_RAM_STATS   0x03
-#define TLV_TEMP_INFO   0x04
-#define TLV_DISKS_INFO  0x05
-#define TLV_NET_INFO    0x06
-#define TLV_RAM_INFO    0x07
-
+#define TLV_SYNC1           0x55
+#define TLV_SYNC2           0xAA
+#define TLV_MIN_BYTES       5
+#define TLV_PCINFO_TAG      0x01
+#define TLV_CPUINFO_TAG     0x02
+#define TLV_RAM_STATS_TAG   0x03
+#define TLV_TEMP_INFO_TAG   0x04
+#define TLV_DISKS_INFO_TAG  0x05
+#define TLV_NET_INFO_TAG    0x06
+#define TLV_RAM_INFO_TAG    0x07
 
 #define IS_ROTA         0
 #define IS_HOTPLUG      1
+
+#define NET_DEV_TYPE_ETH  0
+#define NET_DEV_TYPE_TUN  1
+#define NET_DEV_TYPE_TAP  2
+#define NET_DEV_TYPE_WIFI 3
 
 #endif /* GLOBULE_H_ */
