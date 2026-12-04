@@ -1,5 +1,20 @@
 #include "misc.h"
 
+uint8_t calc_crc8_le(const uint8_t *data, size_t len) {
+    uint8_t crc = 0x00;
+    for (size_t i = 0; i < len; i++) {
+        crc ^= data[i];
+        for (uint8_t bit = 0; bit < 8; bit++) {
+            if (crc & 0x01) {
+                crc = (crc >> 1) ^ 0x8C;
+            } else {
+                crc >>= 1;
+            }
+        }
+    }
+    return crc;
+}
+
 void format_bytes(uint64_t bytes, char *buf, size_t buf_size) {
     const char *units[] = {"B", "KB", "MB", "GB", "TB", "PB"};
     const size_t max_unit = sizeof(units) / sizeof(units[0]) - 1;

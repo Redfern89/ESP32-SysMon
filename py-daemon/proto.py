@@ -22,8 +22,21 @@ class Packer:
 		return struct.pack(f">H{len(enc_value)}s", len(enc_value), enc_value)
 
 	@classmethod
+	def calc_crc8(cls, data: bytes) -> int:
+		crc = 0x00
+		for byte in data:
+			crc ^= byte
+			for bit in range(8):
+				if crc & 0x01:
+					crc = (crc >> 1) ^ 0x8C
+				else:
+					crc >>= 1
+		return crc
+
+	@classmethod
 	def pack_tlv(cls, tag: int, payload: bytes) -> bytes:
-		return struct.pack(">BBBH", cls.TLV_SYNC1, cls.TLV_SYNC2, tag, len(payload)) + payload
+		frame = struct.pack(">BBBH", cls.TLV_SYNC1, cls.TLV_SYNC2, tag, len(payload)) + payload
+		return frame + bytes([cls.calc_crc8(frame)])
 
 	@classmethod
 	def mac2bin(cls, mac: str) -> bytes:

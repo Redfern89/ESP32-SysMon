@@ -5,6 +5,9 @@
 #include <stdint.h>
 #include <stddef.h>
 #include <stdbool.h>
+#include "esp_crc.h"
+#include "esp_log.h"
+#include "misc.h"
 #include "driver/usb_serial_jtag.h"
 #include "driver/usb_serial_jtag_vfs.h"
 
@@ -19,6 +22,7 @@ typedef struct {
 	uint8_t tag;
 	uint16_t len;
 	const uint8_t *val;
+	uint8_t crc8;
 } tlv_packet_t;
 
 typedef struct {

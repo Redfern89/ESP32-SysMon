@@ -32,7 +32,7 @@
 
 #define TLV_SYNC1           0x55
 #define TLV_SYNC2           0xAA
-#define TLV_MIN_BYTES       5
+#define TLV_MIN_BYTES       6
 #define TLV_PCINFO_TAG      0x01
 #define TLV_CPUINFO_TAG     0x02
 #define TLV_RAM_STATS_TAG   0x03
