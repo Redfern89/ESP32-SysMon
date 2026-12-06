@@ -31,6 +31,18 @@ class SysInfo:
 		return result.stdout.strip()
 
 	@classmethod
+	def _read_file(cls, file: str) -> str | None:
+		try:
+			with open(file, 'r') as f:
+				return f.read().strip()
+		except (OSError):
+			return None
+
+	@classmethod
+	def dmidecode(cls, params: str) -> str:
+		return cls._run_cmd(f'dmidecode {params}')
+
+	@classmethod
 	def get_cpu_name(cls) -> str:
 		try:
 			with open("/proc/cpuinfo", "r") as f:
@@ -67,6 +79,10 @@ class SysInfo:
 	@classmethod
 	def get_kernel_version(cls) -> str | None:
 		return cls._run_cmd('uname -r')
+
+	@classmethod
+	def get_arch(cls) -> str | None:
+		return cls._run_cmd('uname -m')
 	
 	@classmethod
 	def uptime(cls) -> str | None:
@@ -81,14 +97,49 @@ class SysInfo:
 			return None
 
 	@classmethod
-	def get_default_ip(cls) -> str:
-		try:
-			with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
-				s.connect(("8.8.8.8", 80))
-				return s.getsockname()
-		except OSError:
-			return "127.0.0.1"
+	def get_route_info(cls):
+		out = cls._run_cmd('ip -o route get 8.8.8.8')
+		via = re.search(r"\bvia\s+(\S+)", out)  # Optional (для VPN его не будет)
+		dev = re.search(r"\bdev\s+(\S+)", out)  # Всегда есть
+		src = re.search(r"\bsrc\s+(\S+)", out)  # Всегда есть
 
+		gateway = via.group(1) if via else "direct"
+		iface   = dev.group(1) if dev else "unknown"
+		ip      = src.group(1) if src else "0.0.0.0"
+
+		return f'{ip} ({iface})'
+		#return gateway, iface, ip
+
+	# Шаткая констуркция, не уверен что сработает везде
+	@classmethod
+	def get_gpu_name(cls) -> str:
+		try:
+			out = cls._run_cmd('lspci')
+			for line in out.splitlines():
+				if any(k in line for k in ("VGA compatible controller", "3D controller", "Display controller")):
+					raw = line.split(": ", 1)[1]
+					raw = re.sub(r"\s*\(rev [^)]+\)$", "", raw).strip()
+
+					vendor = ""
+					if "NVIDIA" in raw:
+						vendor = "NVIDIA"
+					elif "Advanced Micro Devices" in raw or "AMD" in raw or "ATI" in raw:
+						vendor = "AMD"
+					elif "Intel" in raw:
+						vendor = "Intel"
+					brackets = re.findall(r"\[([^\]]+)\]", raw)
+					if brackets:
+						model = brackets[-1]
+					else:
+						model = re.sub(r"^(Intel Corporation|NVIDIA Corporation|Advanced Micro Devices, Inc\.)\s*", "", raw)
+
+					if vendor and not model.lower().startswith(vendor.lower()):
+						return f"{vendor} {model}"
+					return model
+		except Exception:
+			pass
+
+		return "Unknown GPU"
 
 	@classmethod
 	def get_ram_info(cls) -> list[dict] | None:
@@ -203,22 +254,47 @@ class SysInfo:
 	def get_temp_sensors(cls) -> list | None:
 		result = []
 		try:
-			for name_file in glob.glob("/sys/class/hwmon/hwmon*/name"):
-				sensor_name = None
-				with open(name_file, 'r') as temp_f:
-					sensor_name = temp_f.read().strip().upper()
+			for hwmon_path in sorted(glob.glob('/sys/class/hwmon/hwmon*')):
+				temp_name = cls._read_file(os.path.join(hwmon_path, 'name')).upper()
+				values = []
 
-				if not sensor_name:
-					continue
+				# Ищем только файлы с реальными показаниями температуры
+				for input_path in sorted(glob.glob(os.path.join(hwmon_path, 'temp*_input'))):
+					match = re.match(r'^temp(\d+)_input$', os.path.basename(input_path))
+					if not match:
+						continue
 
-				temp_path = os.path.join(os.path.dirname(name_file), "temp1_input")
-				if os.path.exists(temp_path):
-					with open(temp_path, 'r') as tf:
-						t = int(tf.read().strip());
-						result.append({
-							"sensor_name": sensor_name,
-							"temp": t
-						})
+					idx = match.group(1)
+					temp_input = cls._read_file(input_path)
+					if temp_input is None:
+						continue
+
+					# Точечно подтягиваем label и max именно для этого индекса
+					temp_label = cls._read_file(os.path.join(hwmon_path, f'temp{idx}_label'))
+					temp_max = cls._read_file(os.path.join(hwmon_path, f'temp{idx}_max'))
+
+					if not temp_max:
+						temp_max = cls._read_file(os.path.join(hwmon_path, f'temp{idx}_crit'))
+
+					if not temp_max:
+						continue
+
+					if not temp_label:
+						temp_label = "unnamed"
+
+					values.append({
+						'input': int(temp_input),
+						'max': int(temp_max),
+						'label': temp_label
+					})
+
+				# Добавляем устройство, только если у него вообще есть датчики температуры
+				if values:
+					result.append({
+						'name': temp_name,
+						'values': values
+					})
+
 			return result
 		except (OSError, ValueError, KeyError):
 			return None

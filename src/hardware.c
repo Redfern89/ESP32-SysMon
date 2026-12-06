@@ -34,7 +34,7 @@ lv_disp_t *init_display(void) {
 	esp_lcd_panel_io_spi_config_t io_config = {
 		.dc_gpio_num = PIN_NUM_DC,
 		.cs_gpio_num = PIN_NUM_CS,
-		.pclk_hz = 40 * 1000 * 1000, // Снизили до 20 МГц — убирает артефакты на проводах
+		.pclk_hz = 70 * 1000 * 1000, 
 		.lcd_cmd_bits = 8,
 		.lcd_param_bits = 8,
 		.spi_mode = 0,

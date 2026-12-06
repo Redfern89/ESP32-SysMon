@@ -66,6 +66,20 @@ class Packer:
 			return cls.IP_EMPTY
 
 	@classmethod
+	def pack_computer_info2(cls, cards: list[tuple[str, dict[str, str]]]) -> bytes:
+		packet = bytearray()
+		packet.extend(struct.pack(">B", len(cards)))
+
+		for title, card_dict in cards:
+			packet.extend(cls.pack_str_easy(str(title)))      # <-- Заголовок карточки
+			packet.extend(struct.pack(">B", len(card_dict)))  # Количество строк
+			for key, val in card_dict.items():
+				packet.extend(cls.pack_str_easy(str(key).upper()))
+				packet.extend(cls.pack_str_easy(str(val)))
+
+		return cls.pack_tlv(cls.TLV_PCINFO_TAG, bytes(packet))
+
+	@classmethod
 	def pack_computer_info(cls, whoami: str, hostname: str, os_name: str, uptime: str, load_avg: str, kernel_version: str) -> bytes:
 		packet = bytearray()
 		packet.extend(cls.pack_str_easy(whoami))
@@ -114,8 +128,13 @@ class Packer:
 	def pack_temp_sensors(cls, data: list) -> bytes:
 		packet = bytearray()
 		for item in data:
-			packet.extend(cls.pack_str_easy(item['sensor_name']))
-			packet.extend(struct.pack(">H", item['temp']))
+			packet.extend(cls.pack_str_easy(item['name']))
+			packet.extend(struct.pack(">B", len(item['values'])))
+
+			for tem_vals in item['values']:
+				packet.extend(struct.pack(">I", tem_vals['input']))
+				packet.extend(struct.pack(">I", tem_vals['max']))
+				packet.extend(cls.pack_str_easy(tem_vals['label']))
 
 		return cls.pack_tlv(cls.TLV_TEMP_INFO_TAG, bytes(packet))
 
@@ -162,6 +181,7 @@ class Packer:
 		packet = bytearray()
 
 		for item in data:
+			packet.extend(struct.pack(">B", item['state']))
 			packet.extend(struct.pack(">B", item['type']))
 			packet.extend(cls.pack_str_easy(item['ifname']))
 			packet.extend(cls.mac2bin(item['mac']))

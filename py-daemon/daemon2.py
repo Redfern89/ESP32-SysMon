@@ -20,10 +20,14 @@ class SysMon_Daemon:
 		self.stop_event = threading.Event()
 		self.cores_usage = None
 
+		self.last_slow_time = 0.0
+		self.slow_interval = 60.0
+
 	def try_open_port(self, port, rate):
 		try:
 			ser = serial.Serial(port, rate, timeout=1, write_timeout=1)
 			print(f"\n[+] Подключено к {port}")
+			self.last_slow_time = 0.0
 			return ser
 		except (serial.SerialException, OSError) as e:
 			print(".", end="", flush=True)
@@ -52,14 +56,8 @@ class SysMon_Daemon:
 			self.cpu_cores_usage_thread.join(timeout=2.0)
 
 	def make_packet(self) -> bytes:
-		pc_info = Packer.pack_computer_info(
-			whoami=SysInfo.whoami(),
-			hostname=SysInfo.hostname(),
-			os_name=SysInfo.get_os_name(),
-			uptime=SysInfo.uptime(),
-			load_avg=SysInfo.load_avg(),
-			kernel_version=SysInfo.get_kernel_version()
-		)
+		now = time.monotonic()
+		slow_send = (now - self.last_slow_time) >= self.slow_interval
 		cpu_info = Packer.pack_processor_info(
 			cpu_name=SysInfo.get_cpu_name(),
 			usage=SysInfo.get_cpu_usage(),
@@ -78,18 +76,41 @@ class SysMon_Daemon:
 		net_info = Packer.pack_net_devices(
 			data=SysInfo.get_net_devices()
 		)
-		ram_info = Packer.pack_ram_info(
-			data=SysInfo.get_ram_info()
-		)
-		return (
-			pc_info +
-			cpu_info +
-			temp_info +
-			ram_stats +
-			disks_info +
-			net_info +
-			ram_info
-		)
+		packet = bytearray(cpu_info + temp_info + ram_stats + disks_info + net_info)
+
+		if slow_send:
+			self.last_slow_time = now
+			
+			baseboard_manufacturer = SysInfo.dmidecode('-s baseboard-manufacturer')
+			baseboard_product_name = SysInfo.dmidecode('-s baseboard-product-name')
+			baseboard_version = SysInfo.dmidecode('-s baseboard-version')
+
+			whoami = SysInfo.whoami()
+			hostname = SysInfo.hostname()
+			arch = SysInfo.get_arch()
+
+			pc_info = Packer.pack_computer_info2([
+				("SYSTEM & HARDWARE", {
+					'host': f'{whoami}@{hostname} ({arch})',
+					'os': SysInfo.get_os_name(),
+					'kernel': SysInfo.get_kernel_version(),
+					'main': f'{baseboard_manufacturer} {baseboard_product_name} ({baseboard_version})',
+					'cpu': SysInfo.get_cpu_name(),
+					'gpu': SysInfo.get_gpu_name(),
+				}),
+				("SERIAL LINK", {
+					'port': PORT,
+					'baud': BAUDRATE,
+				}),
+				("SESSION & NETWORK", {
+					'uptime': SysInfo.uptime(),
+					'local ip': SysInfo.get_route_info(),
+					'load avg': SysInfo.load_avg(),
+				}),
+			])
+			packet.extend(pc_info)
+
+		return bytes(packet)
 
 	def main_loop(self, delay: int = 1):
 		self.cores_usage_loop()

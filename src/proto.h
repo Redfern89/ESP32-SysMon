@@ -26,6 +26,22 @@ typedef struct {
 } tlv_packet_t;
 
 typedef struct {
+	char key[STR_LENGTH];
+	char val[STR_LENGTH];
+} pc_info_key_val_entry_t;
+
+typedef struct {
+	pc_info_key_val_entry_t pc_info_key_val_entries[10];
+	char info_title[STR_LENGTH];
+	uint8_t count;
+} pc_info_entry_t;
+
+typedef struct {
+	pc_info_entry_t pc_info_entry[10];
+	uint8_t count;
+} new_pc_info_t;
+
+typedef struct {
 	char whoami[STR_LENGTH];
 	char hostname[STR_LENGTH];
 	char os_name[STR_LENGTH];
@@ -50,6 +66,7 @@ typedef struct {
 	uint64_t total;
 	uint64_t free;
 	uint64_t avail;
+	uint64_t used;
 	uint8_t usage;
 } ram_stats_t;
 
@@ -67,12 +84,20 @@ typedef struct {
 } ram_info_t;
 
 typedef struct {
-	char sensor_name[STR_LENGTH];
-	uint16_t temp;
-} temp_entry_t;
+	char temp_label[STR_LENGTH];
+	uint32_t temp_input;
+	uint32_t temp_max;
+	uint8_t temp_value;
+} temp_sensor_values_entry_t;
 
 typedef struct {
-	temp_entry_t temp_sensor[MAX_TEMP_SENSORS];
+	char sensor_name[STR_LENGTH];
+	temp_sensor_values_entry_t sensor_values[MAX_TEMP_SENSORS];
+	uint8_t count;
+} temp_sensor_entry_t;
+
+typedef struct {
+	temp_sensor_entry_t temp_sensor[MAX_TEMP_SENSORS];
 	uint8_t count;
 } temp_info_t;
 
@@ -95,6 +120,7 @@ typedef struct {
 } disk_info_t;
 
 typedef struct {
+	bool state;
 	uint8_t type;
 	char ifname[STR_LENGTH];
 	uint8_t mac[6];
@@ -116,6 +142,7 @@ extern bool parse_tlv(uint8_t *buf, size_t *pos, tlv_packet_t *data);
 extern void tlv_next(uint8_t *buf, size_t *pos, const tlv_packet_t *data);
 
 /* Copy functions */
+extern bool tlv_read_bool_entry(const tlv_packet_t *pkt, size_t *offset, bool *out);
 extern bool tlv_read_u8_entry(const tlv_packet_t *pkt, size_t *offset, uint8_t *out);
 extern bool tlv_read_u16_entry(const tlv_packet_t *pkt, size_t *offset, uint16_t *out);
 extern bool tlv_read_u32_entry(const tlv_packet_t *pkt, size_t *offset, uint32_t *out);
@@ -125,6 +152,7 @@ extern bool tlv_copy_mac_entry(const tlv_packet_t *pkt, size_t *offset, uint8_t 
 extern bool tlv_copy_ip_entry(const tlv_packet_t *pkt, size_t *offset, uint8_t ip[4]);
 
 /* Parser functions*/
+extern bool parse_pc_info2(const tlv_packet_t *pkt, new_pc_info_t *data);
 extern bool parse_pc_info(const tlv_packet_t *pkt, pc_info_t *data);
 extern bool parse_cpu_info(const tlv_packet_t *pkt, cpu_info_t *data);
 extern bool parse_ram_stats(const tlv_packet_t *pkt, ram_stats_t *data);

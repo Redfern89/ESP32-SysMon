@@ -21,38 +21,21 @@
 #define COL_WARN_ACCENT  lv_color_hex(0xF85149)
 #define COL_TEMP         lv_color_hex(0x00FF00)
 
-/* Init functions */
-extern lv_obj_t *create_scr(lv_disp_t *disp);
-extern void init_ui(lv_disp_t *disp);
+#define SKEW_PX 25
 
-/* Create functions */
-extern void ui_create_cpu_cores_grid(uint8_t count);
-extern void ui_create_ram_cards(uint8_t ram_cards_count);
-extern void ui_create_disk_cards(uint8_t labels_count);
-extern void ui_create_net_cards(uint8_t count);
-
-/* Update functions */
-extern void ui_update_header(const char *whoami, const char *hostname);
-extern void ui_update_online(bool is_online);
-extern void ui_update_cpu_name(const char *cpu_name);
-extern void ui_update_cpu_usage(int value);
-extern void ui_update_ram_usage(int value);
-extern void ui_update_ram_stats(uint64_t total, uint64_t free, uint64_t avail, uint8_t usage);
-extern void ui_update_temp_val(const char *value);
-extern void ui_update_cpu_core_usage(uint8_t cpu_core, uint8_t cpu_core_load, uint16_t clock);
-extern void ui_update_disk_card(uint8_t lbl, const char *name, const char *label, const char *mnt, uint64_t total, uint64_t avail, uint64_t used, uint8_t usage, uint8_t rota_flag, uint8_t hotplug_flag);
-extern void ui_update_net_card(uint8_t card, uint8_t type, const char *ifname, const uint8_t mac[6], const uint8_t ipv4[4], uint64_t rx, uint64_t tx, const char *ssid, uint8_t signal);
-extern void ui_update_ram_info_card(uint8_t card, const char* size, const char *type, const char *manufac, const char *speed, const char *part);
-
-/* Clean functions */
-extern void ui_clean_cpu_cores_grid(void);
-extern void ui_disks_cards_clean(void);
-extern void ui_net_cards_clean(void);
-extern void ui_ram_cards_clean(void);
+#define TAB_MAIN_INFO 0
+#define TAB_CPU       1
+#define TAB_RAM       2
+#define TAB_SENSORS   3
+#define TAB_DISKS     4
+#define TAB_NETWORK   5
+#define TAB_DMI_INFO  6
+#define DEFAULT_TAB   TAB_MAIN_INFO
 
 LV_IMAGE_DECLARE(cpu64);
 LV_IMAGE_DECLARE(chip64);
 LV_IMAGE_DECLARE(temp32);
+LV_IMAGE_DECLARE(temp64);
 LV_IMAGE_DECLARE(hdd64);
 LV_IMAGE_DECLARE(ssd64);
 LV_IMAGE_DECLARE(mmc64);
@@ -66,5 +49,155 @@ LV_IMAGE_DECLARE(wifi64_50);
 LV_IMAGE_DECLARE(wifi64_80);
 LV_IMAGE_DECLARE(wifi64_100);
 
+typedef struct {
+	const char *text;
+	int32_t w;
+	int32_t h;
+	bool active;
+	lv_obj_t *btn;
+	lv_obj_t *lbl;
+	lv_obj_t *container;
+} tab_btn_t;
+
+typedef struct {
+	lv_obj_t *header_lbl;
+	lv_obj_t *status_lbl;
+	lv_obj_t *status_dot;
+	lv_obj_t *tabs_tileview;
+	tab_btn_t tabs[10];
+
+} ui_global_t;
+
+typedef struct {
+	lv_obj_t *key_lbl;
+	lv_obj_t *val_lbl;
+} ui_main_info_key_val_entry_t;
+
+typedef struct {
+	lv_obj_t *info_card_obj;
+	lv_obj_t *info_title_lbl;
+	ui_main_info_key_val_entry_t key_val_entries[10];
+	uint8_t count;
+} ui_main_info_entry_t;
+
+typedef struct {
+	lv_obj_t *container;
+	ui_main_info_entry_t info_entries[10];
+	uint8_t count;
+} ui_main_info_t;
+
+typedef struct {
+	lv_obj_t *core_load_bar;
+	lv_obj_t *core_load_lbl;
+	lv_obj_t *core_clock_lbl;
+} ui_cpu_core_entry_t;
+
+typedef struct {
+	const char *cpu_name;
+	uint8_t cores_count;
+	lv_obj_t *cores_load_grid;
+	lv_obj_t *cpu_utilization_lbl;
+	lv_obj_t *cpu_chart;
+	lv_chart_series_t *cpu_ser;
+	ui_cpu_core_entry_t cpu_cores[MAX_CPU_CORES];
+} ui_cpu_t;
+
+typedef struct {
+	lv_obj_t *ram_stats;
+	lv_obj_t *lbl_used;
+	lv_obj_t *lbl_free;
+	lv_obj_t *lbl_avail;
+	lv_obj_t *ram_bar;
+	lv_obj_t *ram_chart;
+	lv_chart_series_t *ram_ser;
+	lv_obj_t *ram_utilization_lbl;
+} ui_ram_t;
+
+typedef struct {
+	lv_obj_t *sensor_name_lbl;
+	lv_obj_t *temp_bar;
+	lv_obj_t *temp_value_lbl;
+} ui_temp_values_entry_t;
+
+typedef struct {
+	lv_obj_t *temp_entry;
+	lv_obj_t *sensor_name;
+	lv_obj_t *sensor_icon;
+	ui_temp_values_entry_t temp_values[MAX_TEMP_SENSORS];
+} ui_temp_entry_t;
+
+typedef struct {
+	uint8_t sensors_count;
+	ui_temp_entry_t temp_entries[MAX_TEMP_SENSORS];
+} ui_temp_t;
+
+
+typedef struct {
+	lv_obj_t *disk_card_obj;
+	lv_obj_t *disk_name_lbl;
+	lv_obj_t *disk_label_lbl;
+	lv_obj_t *disk_mnt_lbl;
+	lv_obj_t *disk_usage_lbl_perc;
+	lv_obj_t *disk_size_lbl;
+	lv_obj_t *disk_usage_bar;
+	lv_obj_t *disk_icon;
+} ui_disk_entry_t;
+
+typedef struct {
+	ui_disk_entry_t disks[MAX_DISKS];
+	uint8_t count;
+} ui_disk_t;
+
+typedef struct {
+	lv_obj_t *network_card_obj;
+	lv_obj_t *icon;
+	lv_obj_t *ifname_lbl;
+	lv_obj_t *status_dot;
+	lv_obj_t *ip_lbl;
+	lv_obj_t *mac_lbl;
+	lv_obj_t *stat_lbl;
+	lv_obj_t *ssid_lbl;
+} ui_network_entry_t;
+
+typedef struct {
+	ui_network_entry_t entries[MAX_NETWORK_DEV];
+	uint8_t count;
+} ui_network_t;
+
+extern void ui_create_offline_tabs_content(void);
+extern void ui_create_header(lv_obj_t *parent);
+extern void ui_update_user_host(const char *user, const char *host);
+extern void ui_set_offline(void);
+extern void ui_set_online(void);
+
+extern void ui_tabs_init(lv_obj_t *parent);
+extern void ui_create_cpu_cores_grid(lv_obj_t *parent, uint8_t count);
+extern void ui_tab_ram_init(void);
+
+extern void ui_create_main_info_key_vals(uint8_t entry, uint8_t count);
+extern void ui_update_main_info_tile(uint8_t entry, const char *title);
+extern void ui_update_main_info_key_val(uint8_t entry, uint8_t row, const char *key, const char *val);
+extern void ui_tab_main_info_init(uint8_t count);
+extern void ui_create_main_info_cards(uint8_t count);
+
+extern void ui_create_cpu_chart(lv_obj_t *parent, const char *cpu_name);
+extern void ui_tab_cpu_init(const char *cpu_name, uint8_t cores_count);
+extern void ui_update_cpu_cores_usage(uint8_t core, uint8_t usage, uint16_t clock);
+extern void ui_update_cpu_usage(uint8_t total_usage);
+extern void ui_clean_cpu_cores(void);
+
+extern void ui_create_ram_chart(lv_obj_t *parent);
+extern void ui_update_ram_stats(uint64_t total, uint64_t free, uint64_t avail, uint8_t usage);
+
+extern void ui_create_temperature_entries(uint8_t count);
+extern void ui_create_temperature_values_entries(uint8_t entry, uint8_t count);
+extern void ui_update_temperature_entry(uint8_t entry, const char *name);
+extern void ui_update_temperature_entry_values(uint8_t entry, uint8_t val_entry, uint32_t temp_max, uint32_t temp_input, uint8_t temp_value, const char *temp_label);
+
+extern void ui_create_disks_entries(uint8_t disks_count);
+extern void ui_update_disk_entry(uint8_t entry, const char *name, const char *label, const char *mnt, uint64_t total, uint64_t avail, uint64_t used, uint8_t usage, uint8_t rota_flag, uint8_t hotplug_flag);
+
+extern void ui_create_networks_entries(uint8_t count);
+extern void ui_update_network_entry(uint8_t entry, bool state, uint8_t type, const char *ifname, const uint8_t mac[6], const uint8_t ipv4[4], uint64_t rx, uint64_t tx, const char *ssid, uint8_t signal);
 
 #endif /* UI_H_ */
