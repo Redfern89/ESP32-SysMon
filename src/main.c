@@ -27,7 +27,7 @@ void app_main() {
 	static disk_info_t disk_info = {0};
 	static net_info_t net_info = {0};
 
-	if (lvgl_port_lock(0)) {
+	if (lvgl_port_lock(-1)) {
 		lv_obj_t *scr = lv_disp_get_scr_act(disp);
 		lv_obj_set_style_bg_color(scr, COL_BG, 0);
 		lv_obj_set_scrollbar_mode(scr, LV_SCROLLBAR_MODE_OFF);
@@ -49,17 +49,14 @@ void app_main() {
 					rx_last_time = esp_timer_get_time();
 					if (!is_online) {
 						is_online = true;
-						ui_set_online();
-						//ui_update_online(true);
+						//ui_set_online();
 					}
 
 					if (parse_pc_info2(&pkt, &new_pc_info)) {
 						if (rx_main_info_cnt != new_pc_info.count) {
 							rx_main_info_cnt = new_pc_info.count;
 							ui_tab_main_info_init(new_pc_info.count);
-							ESP_LOGI("i", "Cards RX: %d", new_pc_info.count);
 							for (uint8_t i = 0; i < new_pc_info.count; i++) {
-								ESP_LOGI("i", "Card: %d, recv rows: %d", i, new_pc_info.pc_info_entry[i].count);
 								ui_create_main_info_key_vals(i, new_pc_info.pc_info_entry[i].count);
 							}
 						}
@@ -67,10 +64,9 @@ void app_main() {
 						for (uint8_t i = 0; i < new_pc_info.count; i++) {
 							ui_update_main_info_tile(i, new_pc_info.pc_info_entry[i].info_title);
 							for (uint8_t j = 0; j < new_pc_info.pc_info_entry[i].count; j++) {
-								ESP_LOGI("i", "Update card: %d, row: %d, data: %s=%s", i, j,
-									new_pc_info.pc_info_entry[i].pc_info_key_val_entries[j].key,
-									new_pc_info.pc_info_entry[i].pc_info_key_val_entries[j].val
-								);
+								if (strncmp(new_pc_info.pc_info_entry[i].pc_info_key_val_entries[j].key, "PORT", 4) == 0) {
+									ui_set_online(new_pc_info.pc_info_entry[i].pc_info_key_val_entries[j].val);
+								}
 								ui_update_main_info_key_val(i, j, 
 										new_pc_info.pc_info_entry[i].pc_info_key_val_entries[j].key,
 										new_pc_info.pc_info_entry[i].pc_info_key_val_entries[j].val

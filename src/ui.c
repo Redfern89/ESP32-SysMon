@@ -6,8 +6,8 @@ static tab_btn_t tabs[] = {
 	{ .text = "RAM",           .w = 90,   .h = 35, .active = false },
 	{ .text = "TEMPERATURE",   .w = 175,  .h = 35, .active = false },
 	{ .text = "DISKS",         .w = 100,  .h = 35, .active = false },
-	{ .text = "NETWORK",       .w = 140,  .h = 35, .active = false },
-	{ .text = "DMI INFO",      .w = 140,  .h = 35, .active = false },
+	{ .text = "NETWORK",       .w = 140,  .h = 35, .active = false }
+	//{ .text = "DMI INFO",      .w = 140,  .h = 35, .active = false },
 };
 #define TABS_COUNT (sizeof(tabs) / sizeof(tabs[0]))
 
@@ -57,7 +57,7 @@ void ui_create_header(lv_obj_t *parent) {
 	ui_global.status_lbl = lv_label_create(parent);
 	lv_label_set_text(ui_global.status_lbl, "WAITING USB...");
 	lv_obj_set_style_text_color(ui_global.status_lbl, COL_TEXT_MUTED, 0);
-	lv_obj_set_style_text_font(ui_global.status_lbl, &lv_font_montserrat_16, 0);
+	lv_obj_set_style_text_font(ui_global.status_lbl, &lv_font_montserrat_18, 0);
 	lv_obj_align(ui_global.status_lbl, LV_ALIGN_TOP_RIGHT, -20, 7);
 
 	ui_global.status_dot = lv_obj_create(parent);
@@ -80,8 +80,9 @@ void ui_set_offline(void) {
 	lv_obj_align_to(ui_global.status_dot, ui_global.status_lbl, LV_ALIGN_OUT_LEFT_MID, -8, -1);
 }
 
-void ui_set_online(void) {
-	lv_label_set_text(ui_global.status_lbl, "ONLINE");
+void ui_set_online(const char *port) {
+	lv_label_set_text(ui_global.header_lbl, "ONLINE");
+	lv_label_set_text(ui_global.status_lbl, port);
 	lv_obj_set_style_text_color(ui_global.status_lbl, COL_TEXT_MAIN, 0);
 	lv_obj_set_style_bg_color(ui_global.status_dot, COL_TEXT_GREEN, 0);
 	lv_obj_align_to(ui_global.status_dot, ui_global.status_lbl, LV_ALIGN_OUT_LEFT_MID, -8, -1);

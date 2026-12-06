@@ -168,7 +168,7 @@ extern void ui_create_offline_tabs_content(void);
 extern void ui_create_header(lv_obj_t *parent);
 extern void ui_update_user_host(const char *user, const char *host);
 extern void ui_set_offline(void);
-extern void ui_set_online(void);
+extern void ui_set_online(const char *port);
 
 extern void ui_tabs_init(lv_obj_t *parent);
 extern void ui_create_cpu_cores_grid(lv_obj_t *parent, uint8_t count);
