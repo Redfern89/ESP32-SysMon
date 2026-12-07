@@ -2,20 +2,22 @@ import struct
 
 class Packer:
 
-	TLV_SYNC1             : int = 0x55
-	TLV_SYNC2             : int = 0xAA
-	TLV_MIN_BYTES         : int = 5
-	TLV_PCINFO_TAG        : int = 0x01
-	TLV_CPUINFO_TAG       : int = 0x02
-	TLV_RAM_STATS_TAG     : int = 0x03
-	TLV_TEMP_INFO_TAG     : int = 0x04
-	TLV_DISKS_INFO_TAG    : int = 0x05
-	TLV_NET_INFO_TAG      : int = 0x06
-	TLV_RAM_INFO_TAG      : int = 0x07
-	IP_EMPTY              : bytes = b"\x00\x00\x00\x00"
-	MAC_EMPTY             : bytes = b"\x00\x00\x00\x00\x00\x00"
+	TLV_SYNC1          : int = 0x55                          # Байт синхронизации 1
+	TLV_SYNC2          : int = 0xAA                          # Байт синхронизации 2
+	TLV_PCINFO_TAG     : int = 0x01                          # Тег информауции о ПК
+	TLV_CPUINFO_TAG    : int = 0x02                          # Тег информации о CPU
+	TLV_RAM_STATS_TAG  : int = 0x03                          # Тег информации использования памяти
+	TLV_TEMP_INFO_TAG  : int = 0x04                          # Тег информации о температурных датчиках
+	TLV_DISKS_INFO_TAG : int = 0x05                          # Тег информации о смонтированных дисках
+	TLV_NET_INFO_TAG   : int = 0x06                          # Тег информации о сетевых интерфейсах
+	TLV_RAM_INFO_TAG   : int = 0x07                          # Тег информации о модулях памяти
+	IP_EMPTY           : bytes = b"\x00\x00\x00\x00"         # 0.0.0.0
+	MAC_EMPTY          : bytes = b"\x00\x00\x00\x00\x00\x00" # 00:00:00:00:00:00
 
 
+	# ------------------------------------------
+	# DATA LENGTH (uint16_t) | PAYLOAD (bytes) |
+	# ------------------------------------------
 	@classmethod
 	def pack_str_easy(cls, value: str) -> bytes:
 		enc_value = value.encode('utf-8', errors='ignore')
@@ -33,6 +35,9 @@ class Packer:
 					crc >>= 1
 		return crc
 
+	# ---------------------------------------------------------------------------------------------------------------------------
+	# MAGIC_SYNC1 (uint8_t) | MAGIC_SYNC2 (uint8_t) | TAG (uint8_t) | DATA LENGTH (uint16_t) | PAYLOAD (bytes) | CRC8 (uint8_t) |
+	# ---------------------------------------------------------------------------------------------------------------------------
 	@classmethod
 	def pack_tlv(cls, tag: int, payload: bytes) -> bytes:
 		frame = struct.pack(">BBBH", cls.TLV_SYNC1, cls.TLV_SYNC2, tag, len(payload)) + payload

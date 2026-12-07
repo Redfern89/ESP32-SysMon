@@ -90,25 +90,22 @@ class SysInfo:
 
 	@classmethod
 	def load_avg(cls) -> str | None:
-		try:
-			with open('/proc/loadavg', 'r') as avg_f:
-				return avg_f.read().strip()
-		except (OSError):
-			return None
+		return " ".join(cls._read_file('/proc/loadavg').split()[:3])
 
 	@classmethod
 	def get_route_info(cls):
 		out = cls._run_cmd('ip -o route get 8.8.8.8')
-		via = re.search(r"\bvia\s+(\S+)", out)  # Optional (для VPN его не будет)
-		dev = re.search(r"\bdev\s+(\S+)", out)  # Всегда есть
-		src = re.search(r"\bsrc\s+(\S+)", out)  # Всегда есть
+		if out:
+			via = re.search(r"\bvia\s+(\S+)", out)  # Optional (для VPN его не будет)
+			dev = re.search(r"\bdev\s+(\S+)", out)  # Всегда есть
+			src = re.search(r"\bsrc\s+(\S+)", out)  # Всегда есть
 
-		gateway = via.group(1) if via else "direct"
-		iface   = dev.group(1) if dev else "unknown"
-		ip      = src.group(1) if src else "0.0.0.0"
+			gateway = via.group(1) if via else "direct"
+			iface   = dev.group(1) if dev else "unknown"
+			ip      = src.group(1) if src else "0.0.0.0"
 
-		return f'{ip} ({iface})'
-		#return gateway, iface, ip
+			return gateway, iface, ip
+		return None
 
 	# Шаткая констуркция, не уверен что сработает везде
 	@classmethod
@@ -120,7 +117,7 @@ class SysInfo:
 					raw = line.split(": ", 1)[1]
 					raw = re.sub(r"\s*\(rev [^)]+\)$", "", raw).strip()
 
-					vendor = ""
+					vendor = "" 
 					if "NVIDIA" in raw:
 						vendor = "NVIDIA"
 					elif "Advanced Micro Devices" in raw or "AMD" in raw or "ATI" in raw:

@@ -7,22 +7,17 @@
 #include "misc.h"
 
 // Палитра цветов
-#define COL_BLACK        lv_color_hex(0x000000)
-#define COL_BG           lv_color_hex(0x0D1117)
-#define COL_CARD         lv_color_hex(0x161B22)
-#define COL_BORDER       lv_color_hex(0x30363D)
-#define COL_TEXT_RED     lv_color_hex(0xFF0000)
-#define COL_TEXT_GREEN   lv_color_hex(0x00FF00)
-#define COL_TEXT_MAIN    lv_color_hex(0xF0F6FC)
-#define COL_TEXT_MUTED   lv_color_hex(0x8B949E)
-#define COL_CPU_ACCENT   lv_color_hex(0xfffb2b)
-#define COL_RAM_ACCENT   lv_color_hex(0xfffb2b)
-#define COL_DOT_ONLINE   lv_color_hex(0x00ff00)
-#define COL_WARN_ACCENT  lv_color_hex(0xF85149)
-#define COL_TEMP         lv_color_hex(0x00FF00)
+#define UI_COL_BG          lv_color_hex(0x0D1117)
+#define UI_COL_ACCENT      lv_color_hex(0x28FF52)
+#define UI_COL_WARN_ACCENT lv_color_hex(0xFF0000)
+#define UI_COL_TEXT_MAIN   lv_color_hex(0xF0F6FC)
+#define UI_COL_TEXT_MUTED  lv_color_hex(0x8B949E)
+#define UI_COL_TEXT_DARK   lv_color_hex(0x050814)
+#define UI_COL_CARD_BG     lv_color_hex(0x161B22)
+#define UI_COL_CARD_BORDER lv_color_hex(0x30363D)
 
-#define SKEW_PX 25
 
+#define TABS_SKEW_PX  25
 #define TAB_MAIN_INFO 0
 #define TAB_CPU       1
 #define TAB_RAM       2
