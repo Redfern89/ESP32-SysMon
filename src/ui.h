@@ -8,14 +8,26 @@
 
 // Палитра цветов
 #define UI_COL_BG          lv_color_hex(0x0D1117)
-#define UI_COL_ACCENT      lv_color_hex(0x28FF52)
+#define UI_COL_ACCENT      lv_color_hex(0xFFFF23)
+//#define UI_COL_ACCENT      lv_color_hex(0x28FF52)
 #define UI_COL_WARN_ACCENT lv_color_hex(0xFF0000)
 #define UI_COL_TEXT_MAIN   lv_color_hex(0xF0F6FC)
 #define UI_COL_TEXT_MUTED  lv_color_hex(0x8B949E)
 #define UI_COL_TEXT_DARK   lv_color_hex(0x050814)
-#define UI_COL_CARD_BG     lv_color_hex(0x161B22)
+#define UI_COL_CARD_BG     lv_color_hex(0x161b22)
 #define UI_COL_CARD_BORDER lv_color_hex(0x30363D)
 
+
+// Палитра цветов (Бело-синяя светлая тема)
+/*#define UI_COL_BG          lv_color_hex(0xF4F7FA) // Светлый холодный серо-голубой фон
+#define UI_COL_ACCENT      lv_color_hex(0x0066FF) // Яркий, насыщенный синий акцент
+#define UI_COL_WARN_ACCENT lv_color_hex(0xE53935) // Смягченный красный (не режет глаз на белом)
+#define UI_COL_TEXT_MAIN   lv_color_hex(0x111827) // Глубокий темно-синий/графитовый (вместо резкого черного)
+#define UI_COL_TEXT_MUTED  lv_color_hex(0x64748B) // Приглушенный серо-синий для подписей
+#define UI_COL_TEXT_DARK   lv_color_hex(0xFFFFFF) // Инвертированный белый текст (для синих кнопок)
+#define UI_COL_CARD_BG     lv_color_hex(0xFFFFFF) // Чисто белые карточки (отлично читаются на фоне BG)
+#define UI_COL_CARD_BORDER lv_color_hex(0xCBD5E1) // Мягкая серо-голубая обводка карточек
+*/
 
 #define TABS_SKEW_PX  25
 #define TAB_MAIN_INFO 0

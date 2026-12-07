@@ -562,7 +562,7 @@ void ui_create_temperature_entries(uint8_t count) {
 		lv_obj_set_flex_align(entry_obj, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START);
 		lv_obj_set_style_pad_column(entry_obj, 12, 0);
 
-		lv_obj_set_style_bg_color(entry_obj, UI_COL_BG, 0);
+		lv_obj_set_style_bg_color(entry_obj, UI_COL_CARD_BG, 0);
 		lv_obj_set_style_border_color(entry_obj, UI_COL_CARD_BORDER, 0);
 		lv_obj_set_style_border_width(entry_obj, 1, 0);
 		lv_obj_set_style_radius(entry_obj, 10, 0);
@@ -695,7 +695,7 @@ void ui_create_disks_entries(uint8_t disks_count) {
 		lv_label_set_text(ui_disk.disks[i].disk_label_lbl, "--");
 		lv_obj_set_style_text_color(ui_disk.disks[i].disk_label_lbl, UI_COL_WARN_ACCENT, 0);
 		lv_obj_set_style_text_font(ui_disk.disks[i].disk_label_lbl, &lv_font_montserrat_16, 0);
-		lv_obj_align_to(ui_disk.disks[i].disk_label_lbl, ui_disk.disks[i].disk_name_lbl, LV_ALIGN_OUT_RIGHT_MID, 30, 0); 
+		lv_obj_align_to(ui_disk.disks[i].disk_label_lbl, ui_disk.disks[i].disk_name_lbl, LV_ALIGN_OUT_RIGHT_MID, 60, 0); 
 
 		ui_disk.disks[i].disk_size_lbl = lv_label_create(ui_disk.disks[i].disk_card_obj);
 		lv_label_set_text(ui_disk.disks[i].disk_size_lbl, "--");
