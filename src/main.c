@@ -66,26 +66,20 @@ void app_main() {
 						for (uint8_t i = 0; i < new_pc_info.count; i++) {
 							ui_update_main_info_tile(i, new_pc_info.pc_info_entry[i].info_title);
 							for (uint8_t j = 0; j < new_pc_info.pc_info_entry[i].count; j++) {
-								if (strcmp(new_pc_info.pc_info_entry[i].pc_info_key_val_entries[j].key, "PORT") == 0) {
-									ui_set_online(new_pc_info.pc_info_entry[i].pc_info_key_val_entries[j].val);
+								
+								const char *key = new_pc_info.pc_info_entry[i].pc_info_key_val_entries[j].key;
+								const char *val = new_pc_info.pc_info_entry[i].pc_info_key_val_entries[j].val;
+
+								if (strcmp(key, "PORT") == 0) {
+									ui_set_online(val);
 								}
-								if (
-									(strcmp(new_pc_info.pc_info_entry[i].pc_info_key_val_entries[j].key, "RX") == 0) || 
-									(strcmp(new_pc_info.pc_info_entry[i].pc_info_key_val_entries[j].key, "TX") == 0) ||
-									(strcmp(new_pc_info.pc_info_entry[i].pc_info_key_val_entries[j].key, "RAM") == 0)) 
-								{
+								if ((strcmp(key, "RX") == 0) || (strcmp(key, "TX") == 0) || (strcmp(key, "RAM") == 0)) {
 									/* Тут живем в страхе, что не прилетит мусор */
-									uint64_t bytes = strtoull(new_pc_info.pc_info_entry[i].pc_info_key_val_entries[j].val, NULL, 10);
+									uint64_t bytes = strtoull(val, NULL, 10);
 									format_bytes(bytes, bytes_h, sizeof(bytes_h));
-									ui_update_main_info_key_val(i, j, 
-											new_pc_info.pc_info_entry[i].pc_info_key_val_entries[j].key,
-											bytes_h
-									);
+									ui_update_main_info_key_val(i, j, key, bytes_h);
 								} else {
-									ui_update_main_info_key_val(i, j, 
-											new_pc_info.pc_info_entry[i].pc_info_key_val_entries[j].key,
-											new_pc_info.pc_info_entry[i].pc_info_key_val_entries[j].val
-									);
+									ui_update_main_info_key_val(i, j, key, val);
 								}
 							}
 						}

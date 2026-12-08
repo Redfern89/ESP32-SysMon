@@ -21,7 +21,6 @@ bool read_usb_data(uint8_t **rx_buffer, size_t **rx_position) {
 }
 
 bool parse_tlv(uint8_t *buf, size_t *pos, tlv_packet_t *data) {
-	
 	while (*pos >= TLV_MIN_BYTES) {
 
 		if (buf[SYNC1_IDX] != TLV_SYNC1 || buf[SYNC2_IDX] != TLV_SYNC2) { // A magic header 0x55, 0xAA
