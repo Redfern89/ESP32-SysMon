@@ -6,10 +6,9 @@
 #include "esp_lvgl_port.h"
 #include "misc.h"
 
-// Палитра цветов
+/* Палитра цветов в кибер-панк стиле */
 #define UI_COL_BG          lv_color_hex(0x0D1117)
 #define UI_COL_ACCENT      lv_color_hex(0xFFFF23)
-//#define UI_COL_ACCENT      lv_color_hex(0x28FF52)
 #define UI_COL_WARN_ACCENT lv_color_hex(0xFF0000)
 #define UI_COL_TEXT_MAIN   lv_color_hex(0xF0F6FC)
 #define UI_COL_TEXT_MUTED  lv_color_hex(0x8B949E)
@@ -17,9 +16,14 @@
 #define UI_COL_CARD_BG     lv_color_hex(0x161b22)
 #define UI_COL_CARD_BORDER lv_color_hex(0x30363D)
 
+/* Альтернативный цвет. Тоже прикольный. Оставлю пока сдесь */
+#ifndef UI_COL_ACCENT
+#define UI_COL_ACCENT      lv_color_hex(0x28FF52)
+#endif
 
-// Палитра цветов (Бело-синяя светлая тема)
-/*#define UI_COL_BG          lv_color_hex(0xF4F7FA) // Светлый холодный серо-голубой фон
+/* Палитра цветов (Бело-синяя светлая тема) */
+/*
+#define UI_COL_BG          lv_color_hex(0xF4F7FA) // Светлый холодный серо-голубой фон
 #define UI_COL_ACCENT      lv_color_hex(0x0066FF) // Яркий, насыщенный синий акцент
 #define UI_COL_WARN_ACCENT lv_color_hex(0xE53935) // Смягченный красный (не режет глаз на белом)
 #define UI_COL_TEXT_MAIN   lv_color_hex(0x111827) // Глубокий темно-синий/графитовый (вместо резкого черного)
@@ -110,7 +114,7 @@ typedef struct {
 } ui_cpu_t;
 
 typedef struct {
-	lv_obj_t *ram_stats;
+	lv_obj_t *ram_stats_container;
 	lv_obj_t *lbl_used;
 	lv_obj_t *lbl_free;
 	lv_obj_t *lbl_avail;

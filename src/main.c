@@ -74,6 +74,7 @@ void app_main() {
 									(strcmp(new_pc_info.pc_info_entry[i].pc_info_key_val_entries[j].key, "TX") == 0) ||
 									(strcmp(new_pc_info.pc_info_entry[i].pc_info_key_val_entries[j].key, "RAM") == 0)) 
 								{
+									/* Тут живем в страхе, что не прилетит мусор */
 									uint64_t bytes = strtoull(new_pc_info.pc_info_entry[i].pc_info_key_val_entries[j].val, NULL, 10);
 									format_bytes(bytes, bytes_h, sizeof(bytes_h));
 									ui_update_main_info_key_val(i, j, 

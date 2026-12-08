@@ -24,6 +24,12 @@ class Packer:
 		return struct.pack(f">H{len(enc_value)}s", len(enc_value), enc_value)
 
 	@classmethod
+	def pack_str_icon(clas, icon: bytes, value: str) -> bytes:
+		value = " " + value
+		enc_value = icon + value.encode('utf-8', errors='ignore')
+		return struct.pack(f">H{len(enc_value)}s", len(enc_value), enc_value) 
+
+	@classmethod
 	def calc_crc8(cls, data: bytes) -> int:
 		crc = 0x00
 		for byte in data:
@@ -75,8 +81,8 @@ class Packer:
 		packet = bytearray()
 		packet.extend(struct.pack(">B", len(cards)))
 
-		for title, card_dict in cards:
-			packet.extend(cls.pack_str_easy(str(title)))      # <-- Заголовок карточки
+		for icon, title, card_dict in cards:
+			packet.extend(cls.pack_str_icon(icon, str(title)))      # <-- Заголовок карточки
 			packet.extend(struct.pack(">B", len(card_dict)))  # Количество строк
 			for key, val in card_dict.items():
 				packet.extend(cls.pack_str_easy(str(key).upper()))

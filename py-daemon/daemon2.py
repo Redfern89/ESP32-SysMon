@@ -110,7 +110,7 @@ class SysMon_Daemon:
 				local_ip = f'{ip} ({ifname})'
 
 			pc_info = Packer.pack_computer_info2([
-				("SYSTEM & HARDWARE", {
+				(b"\xEF\x80\x93", "SYSTEM & HARDWARE", {
 					'host': f'{whoami}@{hostname} ({arch})',
 					'os': SysInfo.get_os_name(),
 					'kernel': SysInfo.get_kernel_version(),
@@ -120,13 +120,13 @@ class SysMon_Daemon:
 					'cpu': SysInfo.get_cpu_name(),
 					'gpu': SysInfo.get_gpu_name(),
 				}),
-				("SERIAL LINK", {
+				(b"\xEF\x8a\x87", "SERIAL LINK", {
 					'port': PORT,
 					'baud': BAUDRATE,
 					'rx': self.tx,
 					'tx': self.rx
 				}),
-				("SESSION & NETWORK", {
+				(b"\xEF\x80\x95", "SESSION & NETWORK", {
 					'uptime': SysInfo.uptime(),
 					'local ip': local_ip,
 					'load avg': SysInfo.load_avg(),

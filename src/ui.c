@@ -21,15 +21,16 @@ static ui_network_t ui_network;
 
 void ui_create_offline_tabs_content(void) {
 	for (uint8_t i = 0; i < TABS_COUNT; i++) {
-		lv_obj_clean(tabs[i].container);
+		lv_obj_t *container = tabs[i].container;
+		lv_obj_clean(container);
 
-		lv_obj_set_layout(tabs[i].container, LV_LAYOUT_NONE);
-		lv_obj_remove_local_style_prop(tabs[i].container, LV_STYLE_FLEX_FLOW, 0);
-		lv_obj_remove_local_style_prop(tabs[i].container, LV_STYLE_FLEX_MAIN_PLACE, 0);
-		lv_obj_remove_local_style_prop(tabs[i].container, LV_STYLE_FLEX_CROSS_PLACE, 0);
-		lv_obj_remove_local_style_prop(tabs[i].container, LV_STYLE_FLEX_TRACK_PLACE, 0);
+		lv_obj_set_layout(container, LV_LAYOUT_NONE);
+		lv_obj_remove_local_style_prop(container, LV_STYLE_FLEX_FLOW, 0);
+		lv_obj_remove_local_style_prop(container, LV_STYLE_FLEX_MAIN_PLACE, 0);
+		lv_obj_remove_local_style_prop(container, LV_STYLE_FLEX_CROSS_PLACE, 0);
+		lv_obj_remove_local_style_prop(container, LV_STYLE_FLEX_TRACK_PLACE, 0);
 
-		lv_obj_t *offline_box = lv_obj_create(tabs[i].container);
+		lv_obj_t *offline_box = lv_obj_create(container);
 		lv_obj_set_style_bg_opa(offline_box, LV_OPA_TRANSP, 0);
 		lv_obj_set_style_border_color(offline_box, UI_COL_ACCENT, 0);
 		lv_obj_set_style_border_width(offline_box, 1, 0);
@@ -216,31 +217,34 @@ void ui_create_main_info_key_vals(uint8_t entry, uint8_t count) {
         lv_obj_set_flex_flow(row, LV_FLEX_FLOW_ROW);
         lv_obj_set_style_pad_column(row, 8, 0);
 
-        ui_main_info.info_entries[entry].key_val_entries[i].key_lbl = lv_label_create(row);
-        lv_obj_set_width(ui_main_info.info_entries[entry].key_val_entries[i].key_lbl, 110);
-        lv_obj_set_style_text_color(ui_main_info.info_entries[entry].key_val_entries[i].key_lbl, UI_COL_TEXT_MUTED, 0);
-        lv_obj_set_style_text_font(ui_main_info.info_entries[entry].key_val_entries[i].key_lbl, &lv_font_montserrat_16, 0);
-        lv_label_set_text(ui_main_info.info_entries[entry].key_val_entries[i].key_lbl, "--");
+		lv_obj_t *key_lbl = lv_label_create(row);
+        lv_obj_set_width(key_lbl, 110);
+        lv_obj_set_style_text_color(key_lbl, UI_COL_TEXT_MUTED, 0);
+        lv_obj_set_style_text_font(key_lbl, &lv_font_montserrat_16, 0);
+        lv_label_set_text(key_lbl, "--");
 
-        ui_main_info.info_entries[entry].key_val_entries[i].val_lbl = lv_label_create(row);
-        lv_obj_set_flex_grow(ui_main_info.info_entries[entry].key_val_entries[i].val_lbl, 1);
-		lv_obj_set_style_text_color(ui_main_info.info_entries[entry].key_val_entries[i].val_lbl, UI_COL_TEXT_MAIN, 0);
-        lv_obj_set_style_text_font(ui_main_info.info_entries[entry].key_val_entries[i].val_lbl, &lv_font_montserrat_16, 0);
-        lv_label_set_text(ui_main_info.info_entries[entry].key_val_entries[i].val_lbl, "--");
+		lv_obj_t *val_lbl = lv_label_create(row);
+        lv_obj_set_flex_grow(val_lbl, 1);
+		lv_obj_set_style_text_color(val_lbl, UI_COL_TEXT_MAIN, 0);
+        lv_obj_set_style_text_font(val_lbl, &lv_font_montserrat_16, 0);
+        lv_label_set_text(val_lbl, "--");
+
+		ui_main_info.info_entries[entry].key_val_entries[i].key_lbl = key_lbl;
+		ui_main_info.info_entries[entry].key_val_entries[i].val_lbl = val_lbl;
     }
 }
 
 void ui_create_main_info_cards(uint8_t count) {
-    lv_obj_t *parent = tabs[TAB_MAIN_INFO].container;
-    lv_obj_clean(parent);
+    lv_obj_t *container = tabs[TAB_MAIN_INFO].container;
+    lv_obj_clean(container);
 
-    lv_obj_set_flex_flow(parent, LV_FLEX_FLOW_COLUMN);
-    lv_obj_set_style_pad_all(parent, 8, 0);
-    lv_obj_set_style_pad_row(parent, 8, 0);
+    lv_obj_set_flex_flow(container, LV_FLEX_FLOW_COLUMN);
+    lv_obj_set_style_pad_all(container, 8, 0);
+    lv_obj_set_style_pad_row(container, 8, 0);
 
     ui_main_info.count = count;
     for (uint8_t i = 0; i < count; i++) {
-        lv_obj_t *card = lv_obj_create(parent);
+        lv_obj_t *card = lv_obj_create(container);
         lv_obj_remove_style_all(card);
         lv_obj_set_size(card, lv_pct(100), LV_SIZE_CONTENT);
         lv_obj_set_style_bg_color(card, UI_COL_CARD_BG, 0);
@@ -255,52 +259,55 @@ void ui_create_main_info_cards(uint8_t count) {
         lv_obj_set_flex_flow(card, LV_FLEX_FLOW_COLUMN);
         lv_obj_set_style_pad_row(card, 6, 0);
 
-		ui_main_info.info_entries[i].info_title_lbl = lv_label_create(card);
-		lv_label_set_text(ui_main_info.info_entries[i].info_title_lbl, "---");
-		lv_obj_set_width(ui_main_info.info_entries[i].info_title_lbl, lv_pct(100));
-		lv_obj_set_style_text_color(ui_main_info.info_entries[i].info_title_lbl, UI_COL_ACCENT, 0);
-		lv_obj_set_style_text_font(ui_main_info.info_entries[i].info_title_lbl, &lv_font_montserrat_18, 0);
-		lv_obj_set_style_text_letter_space(ui_main_info.info_entries[i].info_title_lbl, 1, 0);
-		lv_obj_set_style_border_color(ui_main_info.info_entries[i].info_title_lbl, UI_COL_CARD_BORDER, 0);
-		lv_obj_set_style_border_side(ui_main_info.info_entries[i].info_title_lbl, LV_BORDER_SIDE_BOTTOM, 0);
-		lv_obj_set_style_border_width(ui_main_info.info_entries[i].info_title_lbl, 1, 0);
-		lv_obj_set_style_pad_bottom(ui_main_info.info_entries[i].info_title_lbl, 4, 0);
+		lv_obj_t *info_title_lbl = lv_label_create(card);
+		lv_label_set_text(info_title_lbl, "---");
+		lv_obj_set_width(info_title_lbl, lv_pct(100));
+		lv_obj_set_style_text_color(info_title_lbl, UI_COL_ACCENT, 0);
+		lv_obj_set_style_text_font(info_title_lbl, &lv_font_montserrat_18, 0);
+		lv_obj_set_style_text_letter_space(info_title_lbl, 1, 0);
+		lv_obj_set_style_border_color(info_title_lbl, UI_COL_CARD_BORDER, 0);
+		lv_obj_set_style_border_side(info_title_lbl, LV_BORDER_SIDE_BOTTOM, 0);
+		lv_obj_set_style_border_width(info_title_lbl, 1, 0);
+		lv_obj_set_style_pad_bottom(info_title_lbl, 4, 0);
 
         ui_main_info.info_entries[i].info_card_obj = card;
+		ui_main_info.info_entries[i].info_title_lbl = info_title_lbl;
     }
 }
 
 void ui_update_main_info_tile(uint8_t entry, const char *title) {
-	if (!ui_main_info.info_entries[entry].info_title_lbl) return;
-
-	lv_label_set_text(ui_main_info.info_entries[entry].info_title_lbl, title);
+	lv_obj_t *info_title_lbl = ui_main_info.info_entries[entry].info_title_lbl; 
+	lv_label_set_text(info_title_lbl, title);
 }
 
 void ui_update_main_info_key_val(uint8_t entry, uint8_t row, const char *key, const char *val) {
-	if (!ui_main_info.info_entries[entry].key_val_entries[row].key_lbl) return;
-	if (!ui_main_info.info_entries[entry].key_val_entries[row].val_lbl) return;
+	lv_obj_t *key_lbl = ui_main_info.info_entries[entry].key_val_entries[row].key_lbl;
+	lv_obj_t *val_lbl = ui_main_info.info_entries[entry].key_val_entries[row].val_lbl; 
 
-	lv_label_set_text_fmt(ui_main_info.info_entries[entry].key_val_entries[row].key_lbl, "%s:", key);
-	lv_label_set_text(ui_main_info.info_entries[entry].key_val_entries[row].val_lbl, val);
+	lv_label_set_text_fmt(key_lbl, "%s:", key);
+	lv_label_set_text(val_lbl, val);
 }
 
 void ui_tab_main_info_init(uint8_t count) {
+	lv_obj_t *container = tabs[TAB_MAIN_INFO].container;
+    lv_obj_clean(container);
 	memset(ui_main_info.info_entries, 0, sizeof(ui_main_info.info_entries));
-    lv_obj_clean(tabs[TAB_MAIN_INFO].container);
 	
-    lv_obj_set_flex_flow(tabs[TAB_MAIN_INFO].container, LV_FLEX_FLOW_COLUMN);
-    lv_obj_set_style_pad_all(tabs[TAB_MAIN_INFO].container, 8, 0);
-    lv_obj_set_style_pad_row(tabs[TAB_MAIN_INFO].container, 8, 0);
+    lv_obj_set_flex_flow(container, LV_FLEX_FLOW_COLUMN);
+    lv_obj_set_style_pad_all(container, 8, 0);
+    lv_obj_set_style_pad_row(container, 8, 0);
 
 	ui_create_main_info_cards(count);
 }
 
 
 void ui_tab_cpu_init(const char *cpu_name, uint8_t cores_count) {
-	lv_obj_clean(tabs[TAB_CPU].container);
-	ui_create_cpu_chart(tabs[TAB_CPU].container, cpu_name);
+	lv_obj_t *container = tabs[TAB_CPU].container;
+	lv_obj_clean(container);
+	memset(ui_cpu.cpu_cores, 0, sizeof(ui_cpu.cpu_cores));
+	ui_create_cpu_chart(container, cpu_name);
 
-	ui_cpu.cores_load_grid  = lv_obj_create(tabs[TAB_CPU].container);
+	ui_cpu.cores_load_grid  = lv_obj_create(container);
 	lv_obj_set_size(ui_cpu.cores_load_grid, 480, 105);
 	lv_obj_set_pos(ui_cpu.cores_load_grid, 0, 0);
 	lv_obj_set_style_bg_opa(ui_cpu.cores_load_grid, LV_OPA_TRANSP, 0);
@@ -312,55 +319,60 @@ void ui_tab_cpu_init(const char *cpu_name, uint8_t cores_count) {
 }
 
 void ui_tab_ram_init(void) {
-	lv_obj_clean(tabs[TAB_RAM].container);
+	lv_obj_t *container = tabs[TAB_RAM].container; 
+	lv_obj_clean(container);
 
-	ui_ram.ram_stats = lv_obj_create(tabs[TAB_RAM].container);
-	lv_obj_set_size(ui_ram.ram_stats, 480, 105);
-	lv_obj_set_pos(ui_ram.ram_stats, 0, 0);
-	lv_obj_set_style_bg_opa(ui_ram.ram_stats, LV_OPA_TRANSP, 0);
-	lv_obj_set_style_border_width(ui_ram.ram_stats, 0, 0);
-	lv_obj_set_style_pad_all(ui_ram.ram_stats, 10, 0);
-	lv_obj_set_scrollbar_mode(ui_ram.ram_stats, LV_SCROLLBAR_MODE_OFF);
-	lv_obj_set_scrollable(ui_ram.ram_stats, false);
+	ui_ram.ram_stats_container = lv_obj_create(container);
+	lv_obj_set_size(ui_ram.ram_stats_container, 480, 105);
+	lv_obj_set_pos(ui_ram.ram_stats_container, 0, 0);
+	lv_obj_set_style_bg_opa(ui_ram.ram_stats_container, LV_OPA_TRANSP, 0);
+	lv_obj_set_style_border_width(ui_ram.ram_stats_container, 0, 0);
+	lv_obj_set_style_pad_all(ui_ram.ram_stats_container, 10, 0);
+	lv_obj_set_scrollbar_mode(ui_ram.ram_stats_container, LV_SCROLLBAR_MODE_OFF);
+	lv_obj_set_scrollable(ui_ram.ram_stats_container, false);
 
-	lv_obj_t *ram_icon = lv_image_create(ui_ram.ram_stats);
+	lv_obj_t *ram_icon = lv_image_create(ui_ram.ram_stats_container);
 	lv_image_set_src(ram_icon, &chip64);
 	lv_obj_align(ram_icon, LV_ALIGN_LEFT_MID, 0, 0);
 
 	const int right_x = 80;
 	const int right_w = 375;
 
-	ui_ram.lbl_used = lv_label_create(ui_ram.ram_stats);
-	lv_label_set_text(ui_ram.lbl_used, "Total: 0.0 GB");
-	lv_obj_set_style_text_color(ui_ram.lbl_used, UI_COL_ACCENT, 0);
-	lv_obj_set_style_text_font(ui_ram.lbl_used, &lv_font_montserrat_16, 0);
-	lv_obj_set_pos(ui_ram.lbl_used, right_x, 12);
+	lv_obj_t *lbl_used = lv_label_create(ui_ram.ram_stats_container);
+	lv_label_set_text(lbl_used, "Total: 0.0 GB");
+	lv_obj_set_style_text_color(lbl_used, UI_COL_ACCENT, 0);
+	lv_obj_set_style_text_font(lbl_used, &lv_font_montserrat_16, 0);
+	lv_obj_set_pos(lbl_used, right_x, 12);
 
-	ui_ram.lbl_free = lv_label_create(ui_ram.ram_stats);
-	lv_label_set_text(ui_ram.lbl_free, "Free: 0.0 GB");
-	lv_obj_set_style_text_color(ui_ram.lbl_free, UI_COL_TEXT_MAIN, 0);
-	lv_obj_set_style_text_font(ui_ram.lbl_free, &lv_font_montserrat_16, 0);
-	lv_obj_set_pos(ui_ram.lbl_free, right_x + 130, 12);
+	lv_obj_t *lbl_free = lv_label_create(ui_ram.ram_stats_container);
+	lv_label_set_text(lbl_free, "Free: 0.0 GB");
+	lv_obj_set_style_text_color(lbl_free, UI_COL_TEXT_MAIN, 0);
+	lv_obj_set_style_text_font(lbl_free, &lv_font_montserrat_16, 0);
+	lv_obj_set_pos(lbl_free, right_x + 130, 12);
 
-	ui_ram.lbl_avail = lv_label_create(ui_ram.ram_stats);
-	lv_label_set_text(ui_ram.lbl_avail, "Avail: 0.0 GB");
-	lv_obj_set_style_text_color(ui_ram.lbl_avail, UI_COL_TEXT_MUTED, 0);
-	lv_obj_set_style_text_font(ui_ram.lbl_avail, &lv_font_montserrat_16, 0);
-	lv_obj_set_pos(ui_ram.lbl_avail, right_x + 255, 12);
+	lv_obj_t *lbl_avail = lv_label_create(ui_ram.ram_stats_container);
+	lv_label_set_text(lbl_avail, "Avail: 0.0 GB");
+	lv_obj_set_style_text_color(lbl_avail, UI_COL_TEXT_MUTED, 0);
+	lv_obj_set_style_text_font(lbl_avail, &lv_font_montserrat_16, 0);
+	lv_obj_set_pos(lbl_avail, right_x + 255, 12);
 
-	ui_ram.ram_bar = lv_bar_create(ui_ram.ram_stats);
-	lv_obj_set_size(ui_ram.ram_bar, right_w, 18);
-	lv_obj_set_pos(ui_ram.ram_bar, right_x, 46);
-	lv_bar_set_range(ui_ram.ram_bar, 0, 100);
-	lv_bar_set_value(ui_ram.ram_bar, 0, LV_ANIM_OFF);
+	lv_obj_t *ram_bar = lv_bar_create(ui_ram.ram_stats_container);
+	lv_obj_set_size(ram_bar, right_w, 18);
+	lv_obj_set_pos(ram_bar, right_x, 46);
+	lv_bar_set_range(ram_bar, 0, 100);
+	lv_bar_set_value(ram_bar, 0, LV_ANIM_OFF);
+	lv_obj_set_style_bg_color(ram_bar, UI_COL_BG, LV_PART_MAIN);
+	lv_obj_set_style_border_color(ram_bar, UI_COL_ACCENT, LV_PART_MAIN);
+	lv_obj_set_style_border_width(ram_bar, 1, LV_PART_MAIN);
+	lv_obj_set_style_radius(ram_bar, 4, LV_PART_MAIN);
+	lv_obj_set_style_radius(ram_bar, 4, LV_PART_INDICATOR);
 
-	lv_obj_set_style_bg_color(ui_ram.ram_bar, UI_COL_BG, LV_PART_MAIN);
-	lv_obj_set_style_border_color(ui_ram.ram_bar, UI_COL_ACCENT, LV_PART_MAIN);
-	lv_obj_set_style_border_width(ui_ram.ram_bar, 1, LV_PART_MAIN);
-	lv_obj_set_style_radius(ui_ram.ram_bar, 4, LV_PART_MAIN);
-	lv_obj_set_style_radius(ui_ram.ram_bar, 4, LV_PART_INDICATOR);
+	ui_create_ram_chart(container);
 
-	ui_create_ram_chart(tabs[TAB_RAM].container);
+	ui_ram.lbl_used = lbl_used;
+	ui_ram.lbl_free = lbl_free;
+	ui_ram.lbl_avail = lbl_avail;
+	ui_ram.ram_bar = ram_bar;
 }
 
 
