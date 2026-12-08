@@ -51,7 +51,7 @@ void app_main() {
 					rx_last_time = esp_timer_get_time();
 					if (!is_online) {
 						is_online = true;
-						//ui_set_online();
+						ui_tab_control_init();
 					}
 
 					if (parse_pc_info2(&pkt, &new_pc_info)) {

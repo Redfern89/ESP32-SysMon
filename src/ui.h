@@ -40,7 +40,7 @@
 #define TAB_SENSORS   3
 #define TAB_DISKS     4
 #define TAB_NETWORK   5
-#define TAB_DMI_INFO  6
+#define TAB_CONTROL   6
 #define DEFAULT_TAB   TAB_MAIN_INFO
 
 LV_IMAGE_DECLARE(cpu64);
@@ -184,6 +184,7 @@ extern void ui_set_online(const char *port);
 extern void ui_tabs_init(lv_obj_t *parent);
 extern void ui_create_cpu_cores_grid(lv_obj_t *parent, uint8_t count);
 extern void ui_tab_ram_init(void);
+extern void ui_tab_control_init(void);
 
 extern void ui_create_main_info_key_vals(uint8_t entry, uint8_t count);
 extern void ui_update_main_info_tile(uint8_t entry, const char *title);

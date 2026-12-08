@@ -6,8 +6,8 @@ static tab_btn_t tabs[] = {
 	{ .text = "RAM",           .w = 90,   .h = 35, .active = false },
 	{ .text = "TEMPERATURE",   .w = 175,  .h = 35, .active = false },
 	{ .text = "DISKS",         .w = 100,  .h = 35, .active = false },
-	{ .text = "NETWORK",       .w = 140,  .h = 35, .active = false }
-	//{ .text = "DMI INFO",      .w = 140,  .h = 35, .active = false },
+	{ .text = "NETWORK",       .w = 140,  .h = 35, .active = false },
+	{ .text = "CONTROL",       .w = 140,  .h = 35, .active = false }
 };
 #define TABS_COUNT (sizeof(tabs) / sizeof(tabs[0]))
 
@@ -375,6 +375,137 @@ void ui_tab_ram_init(void) {
 	ui_ram.ram_bar = ram_bar;
 }
 
+// Идентификаторы команд для отправки по USB/Serial в py-daemon
+typedef enum {
+    CTRL_CMD_LOCK = 1,
+    CTRL_CMD_LOGOUT,
+    CTRL_CMD_SUSPEND,
+    CTRL_CMD_REBOOT,
+    CTRL_CMD_SHUTDOWN,
+	CTRL_CMD_VOL_DOWN,
+	CTRL_CMD_VOL_UP,
+	CTRL_CMD_VOL_MUTE
+} ctrl_cmd_t;
+
+// Единый обработчик нажатий на кнопки управления
+static void control_btn_cb(lv_event_t * e) {
+    ctrl_cmd_t cmd = (ctrl_cmd_t)(intptr_t)lv_event_get_user_data(e);
+    //ESP_LOGI("CTRL", "Нажата кнопка управления, CMD ID: %d", cmd);
+    
+    // Здесь потом вызовешь отправку TLV-пакета обратно на ПК (например, send_ctrl_cmd(cmd))
+}
+
+// Хелпер для создания одной стильной кнопки внутри карточки
+static lv_obj_t * create_ctrl_btn(lv_obj_t *parent, const char *text, lv_color_t accent_col, ctrl_cmd_t cmd) {
+    lv_obj_t *btn = lv_obj_create(parent);
+    lv_obj_remove_style_all(btn);
+    lv_obj_set_height(btn, 46);
+    lv_obj_set_flex_grow(btn, 1); // Кнопки в ряду делят ширину поровну!
+    lv_obj_set_clickable(btn, true);
+
+    // Обычное состояние: тёмный фон с цветной рамкой
+    lv_obj_set_style_bg_color(btn, UI_COL_BG, LV_STATE_DEFAULT);
+    lv_obj_set_style_bg_opa(btn, LV_OPA_COVER, LV_STATE_DEFAULT);
+    lv_obj_set_style_border_color(btn, accent_col, LV_STATE_DEFAULT);
+    lv_obj_set_style_border_width(btn, 2, LV_STATE_DEFAULT);
+    lv_obj_set_style_radius(btn, 6, LV_STATE_DEFAULT);
+
+    // Состояние при нажатии: заливается ярким акцентным цветом
+    lv_obj_set_style_bg_color(btn, accent_col, LV_STATE_PRESSED);
+    lv_obj_set_style_bg_opa(btn, LV_OPA_COVER, LV_STATE_PRESSED);
+
+    // Текст внутри кнопки
+    lv_obj_t *lbl = lv_label_create(btn);
+    lv_label_set_text(lbl, text);
+    lv_obj_set_style_text_font(lbl, &lv_font_montserrat_16, 0);
+    lv_obj_set_style_text_color(lbl, accent_col, LV_STATE_DEFAULT);
+    lv_obj_center(lbl);
+
+    // Чтобы при нажатии на кнопку текст становился тёмным (читаемым на жёлтом/красном)
+    // Проще всего сделать через отдельный коллбэк или просто оставить белый UI_COL_TEXT_MAIN:
+    lv_obj_set_style_text_color(lbl, UI_COL_TEXT_MAIN, LV_STATE_DEFAULT);
+
+    lv_obj_add_event_cb(btn, control_btn_cb, LV_EVENT_CLICKED, (void *)(intptr_t)cmd);
+    return btn;
+}
+
+// Хелпер для создания карточки-секции с заголовком
+static lv_obj_t * create_ctrl_card(lv_obj_t *parent, const char *title) {
+    lv_obj_t *card = lv_obj_create(parent);
+    lv_obj_remove_style_all(card);
+    lv_obj_set_size(card, lv_pct(100), LV_SIZE_CONTENT);
+    lv_obj_set_style_bg_color(card, UI_COL_CARD_BG, 0);
+    lv_obj_set_style_bg_opa(card, LV_OPA_COVER, 0);
+    lv_obj_set_style_border_color(card, UI_COL_CARD_BORDER, 0);
+    lv_obj_set_style_border_width(card, 1, 0);
+    lv_obj_set_style_radius(card, 8, 0);
+    lv_obj_set_style_pad_all(card, 10, 0);
+    lv_obj_set_flex_flow(card, LV_FLEX_FLOW_COLUMN);
+    lv_obj_set_style_pad_row(card, 8, 0);
+
+    // Заголовок секции
+    lv_obj_t *lbl_title = lv_label_create(card);
+    lv_label_set_text(lbl_title, title);
+    lv_obj_set_style_text_color(lbl_title, UI_COL_TEXT_MUTED, 0);
+    lv_obj_set_style_text_font(lbl_title, &lv_font_montserrat_16, 0);
+
+    // Контейнер-ряд для кнопок внутри карточки
+    lv_obj_t *btn_row = lv_obj_create(card);
+    lv_obj_remove_style_all(btn_row);
+    lv_obj_set_size(btn_row, lv_pct(100), LV_SIZE_CONTENT);
+    lv_obj_set_flex_flow(btn_row, LV_FLEX_FLOW_ROW);
+    lv_obj_set_style_pad_column(btn_row, 10, 0); // Зазор между кнопками
+
+    return btn_row; // Возвращаем именно ряд, чтобы сразу кидать в него кнопки
+}
+
+void ui_tab_control_init(void) {
+    lv_obj_t *container = tabs[TAB_CONTROL].container;
+    lv_obj_clean(container);
+
+    // Настраиваем саму вкладку под 2 карточки столбиком
+    lv_obj_set_flex_flow(container, LV_FLEX_FLOW_COLUMN);
+    lv_obj_set_style_pad_all(container, 8, 0);
+    lv_obj_set_style_pad_row(container, 10, 0);
+
+	lv_obj_t *row_volume = create_ctrl_card(container, "VOLUME CONTROL");
+	create_ctrl_btn(row_volume, "VOL -", UI_COL_ACCENT,      CTRL_CMD_VOL_DOWN);
+	create_ctrl_btn(row_volume, "VOL +", UI_COL_ACCENT,      CTRL_CMD_VOL_UP);
+	create_ctrl_btn(row_volume, "MUTE",  UI_COL_WARN_ACCENT, CTRL_CMD_VOL_MUTE);
+
+	// Берём родительскую карточку (у неё FLOW_COLUMN), чтобы шкала легла строкой ниже кнопок
+	lv_obj_t *card_volume = lv_obj_get_parent(row_volume);
+
+	lv_obj_t *vol_bar = lv_bar_create(card_volume);
+	lv_obj_set_size(vol_bar, lv_pct(100), 14); // На всю ширину карточки!
+	lv_bar_set_range(vol_bar, 0, 100);
+	lv_bar_set_value(vol_bar, 50, LV_ANIM_OFF);
+	lv_obj_set_style_margin_top(vol_bar, 15, 0);
+
+	// Стиль фона шкалы
+	lv_obj_set_style_bg_color(vol_bar, UI_COL_BG, LV_PART_MAIN);
+	lv_obj_set_style_bg_opa(vol_bar, LV_OPA_COVER, LV_PART_MAIN);
+	lv_obj_set_style_border_color(vol_bar, UI_COL_ACCENT, LV_PART_MAIN);
+	lv_obj_set_style_border_width(vol_bar, 1, LV_PART_MAIN);
+	lv_obj_set_style_radius(vol_bar, 4, LV_PART_MAIN);
+
+	// Стиль заполнения шкалы (добавь bg_opa, чтобы заливка точно отобразилась!)
+	lv_obj_set_style_bg_color(vol_bar, UI_COL_ACCENT, LV_PART_INDICATOR);
+	lv_obj_set_style_bg_opa(vol_bar, LV_OPA_COVER, LV_PART_INDICATOR);
+	lv_obj_set_style_radius(vol_bar, 4, LV_PART_INDICATOR);
+
+	// 1. Карточка управления сессией
+    lv_obj_t *row_session = create_ctrl_card(container, "SESSION CONTROL");
+    create_ctrl_btn(row_session, "LOCK",    UI_COL_ACCENT, CTRL_CMD_LOCK);
+    create_ctrl_btn(row_session, "LOGOUT",  UI_COL_ACCENT, CTRL_CMD_LOGOUT);
+    create_ctrl_btn(row_session, "SLEEP",   UI_COL_ACCENT, CTRL_CMD_SUSPEND);
+
+    // 2. Карточка управления питанием (с красной опасной кнопкой)
+    lv_obj_t *row_power = create_ctrl_card(container, "SYSTEM POWER");
+    create_ctrl_btn(row_power, "REBOOT",    UI_COL_ACCENT,      CTRL_CMD_REBOOT);
+    create_ctrl_btn(row_power, "SHUTDOWN",  UI_COL_WARN_ACCENT, CTRL_CMD_SHUTDOWN);
+}
+
 
 void ui_create_cpu_chart(lv_obj_t *parent, const char *cpu_name) {
 	ui_cpu.cpu_chart = lv_chart_create(parent);
@@ -620,32 +751,37 @@ void ui_create_temperature_values_entries(uint8_t entry, uint8_t count) {
 		lv_obj_set_flex_align(row, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
 		lv_obj_set_style_pad_column(row, 8, 0);
 
-		ui_temp.temp_entries[entry].temp_values[i].sensor_name_lbl = lv_label_create(row);
-		lv_label_set_text(ui_temp.temp_entries[entry].temp_values[i].sensor_name_lbl, "Package id 0");
-		lv_label_set_long_mode(ui_temp.temp_entries[entry].temp_values[i].sensor_name_lbl, LV_LABEL_LONG_DOT);
-		lv_obj_set_width(ui_temp.temp_entries[entry].temp_values[i].sensor_name_lbl, 118);
-		lv_obj_set_style_text_color(ui_temp.temp_entries[entry].temp_values[i].sensor_name_lbl, UI_COL_TEXT_MUTED, 0);
-		lv_obj_set_style_text_font(ui_temp.temp_entries[entry].temp_values[i].sensor_name_lbl, &lv_font_montserrat_16, 0);
+		lv_obj_t *sensor_name_lbl = lv_label_create(row);
+		lv_label_set_text(sensor_name_lbl, "Package id 0");
+		lv_label_set_long_mode(sensor_name_lbl, LV_LABEL_LONG_DOT);
+		lv_obj_set_width(sensor_name_lbl, 118);
+		lv_obj_set_style_text_color(sensor_name_lbl, UI_COL_TEXT_MUTED, 0);
+		lv_obj_set_style_text_font(sensor_name_lbl, &lv_font_montserrat_16, 0);
 
-		ui_temp.temp_entries[entry].temp_values[i].temp_bar = lv_bar_create(row);
-		lv_obj_set_height(ui_temp.temp_entries[entry].temp_values[i].temp_bar, 10);
-		lv_obj_set_flex_grow(ui_temp.temp_entries[entry].temp_values[i].temp_bar, 1);
-		lv_bar_set_range(ui_temp.temp_entries[entry].temp_values[i].temp_bar, 0, 100);
-		lv_bar_set_value(ui_temp.temp_entries[entry].temp_values[i].temp_bar, 45, LV_ANIM_OFF);
-		lv_obj_set_style_bg_color(ui_temp.temp_entries[entry].temp_values[i].temp_bar, UI_COL_BG, LV_PART_MAIN);
-		lv_obj_set_style_bg_opa(ui_temp.temp_entries[entry].temp_values[i].temp_bar, LV_OPA_COVER, LV_PART_MAIN);
-		lv_obj_set_style_border_color(ui_temp.temp_entries[entry].temp_values[i].temp_bar, UI_COL_ACCENT, LV_PART_MAIN);
-		lv_obj_set_style_border_width(ui_temp.temp_entries[entry].temp_values[i].temp_bar, 1, LV_PART_MAIN);
-		lv_obj_set_style_radius(ui_temp.temp_entries[entry].temp_values[i].temp_bar, 5, LV_PART_MAIN);
-		lv_obj_set_style_bg_color(ui_temp.temp_entries[entry].temp_values[i].temp_bar, UI_COL_ACCENT, LV_PART_INDICATOR);
-		lv_obj_set_style_radius(ui_temp.temp_entries[entry].temp_values[i].temp_bar, 5, LV_PART_INDICATOR);
+		lv_obj_t *temp_bar = lv_bar_create(row);
+		lv_obj_set_height(temp_bar, 10);
+		lv_obj_set_flex_grow(temp_bar, 1);
+		lv_bar_set_range(temp_bar, 0, 100);
+		lv_bar_set_value(temp_bar, 45, LV_ANIM_OFF);
+		lv_obj_set_style_bg_color(temp_bar, UI_COL_BG, LV_PART_MAIN);
+		lv_obj_set_style_bg_opa(temp_bar, LV_OPA_COVER, LV_PART_MAIN);
+		lv_obj_set_style_border_color(temp_bar, UI_COL_ACCENT, LV_PART_MAIN);
+		lv_obj_set_style_border_width(temp_bar, 1, LV_PART_MAIN);
+		lv_obj_set_style_radius(temp_bar, 5, LV_PART_MAIN);
+		lv_obj_set_style_bg_color(temp_bar, UI_COL_ACCENT, LV_PART_INDICATOR);
+		lv_obj_set_style_radius(temp_bar, 5, LV_PART_INDICATOR);
 
-		ui_temp.temp_entries[entry].temp_values[i].temp_value_lbl = lv_label_create(row);
-		lv_label_set_text(ui_temp.temp_entries[entry].temp_values[i].temp_value_lbl, "40.0 °C");
-		lv_obj_set_width(ui_temp.temp_entries[entry].temp_values[i].temp_value_lbl, 68);
-		lv_obj_set_style_text_align(ui_temp.temp_entries[entry].temp_values[i].temp_value_lbl, LV_TEXT_ALIGN_RIGHT, 0);
-		lv_obj_set_style_text_color(ui_temp.temp_entries[entry].temp_values[i].temp_value_lbl, UI_COL_TEXT_MAIN, 0);
-		lv_obj_set_style_text_font(ui_temp.temp_entries[entry].temp_values[i].temp_value_lbl, &lv_font_montserrat_16, 0);
+		lv_obj_t *temp_value_lbl = lv_label_create(row);
+		lv_label_set_text(temp_value_lbl, "40.0 °C");
+		lv_obj_set_width(temp_value_lbl, 68);
+		lv_obj_set_style_text_align(temp_value_lbl, LV_TEXT_ALIGN_RIGHT, 0);
+		lv_obj_set_style_text_color(temp_value_lbl, UI_COL_TEXT_MAIN, 0);
+		lv_obj_set_style_text_font(temp_value_lbl, &lv_font_montserrat_16, 0);
+
+		ui_temp.temp_entries[entry].temp_values[i].sensor_name_lbl = sensor_name_lbl;
+		ui_temp.temp_entries[entry].temp_values[i].temp_bar = temp_bar;
+		ui_temp.temp_entries[entry].temp_values[i].temp_value_lbl = temp_value_lbl;
+
 	}
 }
 
@@ -666,8 +802,9 @@ void ui_update_temperature_entry_values(uint8_t entry, uint8_t val_entry, uint32
 
 
 void ui_create_disks_entries(uint8_t disks_count) {
+	lv_obj_t *container = tabs[TAB_DISKS].container;
+	lv_obj_clean(container);
 	memset(ui_disk.disks, 0, sizeof(ui_disk.disks));
-	lv_obj_clean(tabs[TAB_DISKS].container);
 
 	const int area_w = 460;
 	const int gap_x = 4;
@@ -681,66 +818,77 @@ void ui_create_disks_entries(uint8_t disks_count) {
 		int x = gap_x;
 		int y = gap_y + i * (row_h + gap_y);
 
-		ui_disk.disks[i].disk_card_obj = lv_obj_create(tabs[TAB_DISKS].container);
-		lv_obj_set_size(ui_disk.disks[i].disk_card_obj, area_w, row_h);
-		lv_obj_set_pos(ui_disk.disks[i].disk_card_obj, x, y);
-		lv_obj_set_style_bg_color(ui_disk.disks[i].disk_card_obj, UI_COL_CARD_BG, 0);
-		lv_obj_set_style_border_color(ui_disk.disks[i].disk_card_obj, UI_COL_CARD_BORDER, 0);
-		lv_obj_set_style_border_width(ui_disk.disks[i].disk_card_obj, 1, 0);
-		lv_obj_set_style_radius(ui_disk.disks[i].disk_card_obj, 10, 0);
-		lv_obj_set_style_pad_hor(ui_disk.disks[i].disk_card_obj, 10, 0);
-		lv_obj_set_style_pad_ver(ui_disk.disks[i].disk_card_obj, 6, 0);
-		lv_obj_set_scrollbar_mode(ui_disk.disks[i].disk_card_obj, LV_SCROLLBAR_MODE_OFF);
-		lv_obj_set_scrollable(ui_disk.disks[i].disk_card_obj, false);
+		lv_obj_t *disk_card_obj = lv_obj_create(container);
+		lv_obj_set_size(disk_card_obj, area_w, row_h);
+		lv_obj_set_pos(disk_card_obj, x, y);
+		lv_obj_set_style_bg_color(disk_card_obj, UI_COL_CARD_BG, 0);
+		lv_obj_set_style_border_color(disk_card_obj, UI_COL_CARD_BORDER, 0);
+		lv_obj_set_style_border_width(disk_card_obj, 1, 0);
+		lv_obj_set_style_radius(disk_card_obj, 10, 0);
+		lv_obj_set_style_pad_hor(disk_card_obj, 10, 0);
+		lv_obj_set_style_pad_ver(disk_card_obj, 6, 0);
+		lv_obj_set_scrollbar_mode(disk_card_obj, LV_SCROLLBAR_MODE_OFF);
+		lv_obj_set_scrollable(disk_card_obj, false);
 
-		ui_disk.disks[i].disk_icon = lv_image_create(ui_disk.disks[i].disk_card_obj);
-		lv_image_set_src(ui_disk.disks[i].disk_icon, &hdd64);
-		lv_obj_align(ui_disk.disks[i].disk_icon, LV_ALIGN_LEFT_MID, -5, 0);
+		lv_obj_t *disk_icon = lv_image_create(disk_card_obj);
+		lv_image_set_src(disk_icon, &hdd64);
+		lv_obj_align(disk_icon, LV_ALIGN_LEFT_MID, -5, 0);
 
-		ui_disk.disks[i].disk_name_lbl = lv_label_create(ui_disk.disks[i].disk_card_obj);
-		lv_label_set_text(ui_disk.disks[i].disk_name_lbl, "--");
-		lv_obj_set_style_text_color(ui_disk.disks[i].disk_name_lbl, UI_COL_TEXT_MAIN, 0);
-		lv_obj_set_style_text_font(ui_disk.disks[i].disk_name_lbl, &lv_font_montserrat_18, 0);
-		lv_obj_set_pos(ui_disk.disks[i].disk_name_lbl, content_x, 2);
+		lv_obj_t *disk_name_lbl = lv_label_create(disk_card_obj);
+		lv_label_set_text(disk_name_lbl, "--");
+		lv_obj_set_style_text_color(disk_name_lbl, UI_COL_TEXT_MAIN, 0);
+		lv_obj_set_style_text_font(disk_name_lbl, &lv_font_montserrat_18, 0);
+		lv_obj_set_pos(disk_name_lbl, content_x, 2);
 
-		ui_disk.disks[i].disk_label_lbl = lv_label_create(ui_disk.disks[i].disk_card_obj);
-		lv_label_set_text(ui_disk.disks[i].disk_label_lbl, "--");
-		lv_obj_set_style_text_color(ui_disk.disks[i].disk_label_lbl, UI_COL_WARN_ACCENT, 0);
-		lv_obj_set_style_text_font(ui_disk.disks[i].disk_label_lbl, &lv_font_montserrat_16, 0);
-		lv_obj_align_to(ui_disk.disks[i].disk_label_lbl, ui_disk.disks[i].disk_name_lbl, LV_ALIGN_OUT_RIGHT_MID, 60, 0); 
+		lv_obj_t *disk_label_lbl = lv_label_create(disk_card_obj);
+		lv_label_set_text(disk_label_lbl, "--");
+		lv_obj_set_style_text_color(disk_label_lbl, UI_COL_WARN_ACCENT, 0);
+		lv_obj_set_style_text_font(disk_label_lbl, &lv_font_montserrat_16, 0);
+		lv_obj_align_to(disk_label_lbl, ui_disk.disks[i].disk_name_lbl, LV_ALIGN_OUT_RIGHT_MID, 60, 0); 
 
-		ui_disk.disks[i].disk_size_lbl = lv_label_create(ui_disk.disks[i].disk_card_obj);
-		lv_label_set_text(ui_disk.disks[i].disk_size_lbl, "--");
-		lv_obj_set_style_text_color(ui_disk.disks[i].disk_size_lbl, UI_COL_ACCENT, 0);
-		lv_obj_set_style_text_font(ui_disk.disks[i].disk_size_lbl, &lv_font_montserrat_16, 0);
-		lv_obj_align(ui_disk.disks[i].disk_size_lbl, LV_ALIGN_TOP_RIGHT, 0, 4);
+		lv_obj_t *disk_size_lbl = lv_label_create(disk_card_obj);
+		lv_label_set_text(disk_size_lbl, "--");
+		lv_obj_set_style_text_color(disk_size_lbl, UI_COL_ACCENT, 0);
+		lv_obj_set_style_text_font(disk_size_lbl, &lv_font_montserrat_16, 0);
+		lv_obj_align(disk_size_lbl, LV_ALIGN_TOP_RIGHT, 0, 4);
 
-		ui_disk.disks[i].disk_mnt_lbl = lv_label_create(ui_disk.disks[i].disk_card_obj);
-		lv_label_set_text(ui_disk.disks[i].disk_mnt_lbl, "--");
-		lv_obj_set_style_text_color(ui_disk.disks[i].disk_mnt_lbl, UI_COL_TEXT_MUTED, 0);
-		lv_obj_set_style_text_font(ui_disk.disks[i].disk_mnt_lbl, &lv_font_montserrat_14, 0);
-		lv_obj_set_width(ui_disk.disks[i].disk_mnt_lbl, 290);
-		lv_label_set_long_mode(ui_disk.disks[i].disk_mnt_lbl, LV_LABEL_LONG_DOT);
-		lv_obj_set_pos(ui_disk.disks[i].disk_mnt_lbl, content_x, 26);
+		lv_obj_t *disk_mnt_lbl = lv_label_create(disk_card_obj);
+		lv_label_set_text(disk_mnt_lbl, "--");
+		lv_obj_set_style_text_color(disk_mnt_lbl, UI_COL_TEXT_MUTED, 0);
+		lv_obj_set_style_text_font(disk_mnt_lbl, &lv_font_montserrat_14, 0);
+		lv_obj_set_width(disk_mnt_lbl, 290);
+		lv_label_set_long_mode(disk_mnt_lbl, LV_LABEL_LONG_DOT);
+		lv_obj_set_pos(disk_mnt_lbl, content_x, 26);
 
-		ui_disk.disks[i].disk_usage_lbl_perc = lv_label_create(ui_disk.disks[i].disk_card_obj);
-		lv_label_set_text(ui_disk.disks[i].disk_usage_lbl_perc, "0%");
-		lv_obj_set_style_text_color(ui_disk.disks[i].disk_usage_lbl_perc, UI_COL_TEXT_MUTED, 0);
-		lv_obj_set_style_text_font(ui_disk.disks[i].disk_usage_lbl_perc, &lv_font_montserrat_14, 0);
-		lv_obj_align(ui_disk.disks[i].disk_usage_lbl_perc, LV_ALIGN_RIGHT_MID, 0, 2);
+		lv_obj_t *disk_usage_lbl_perc = lv_label_create(disk_card_obj);
+		lv_label_set_text(disk_usage_lbl_perc, "0%");
+		lv_obj_set_style_text_color(disk_usage_lbl_perc, UI_COL_TEXT_MUTED, 0);
+		lv_obj_set_style_text_font(disk_usage_lbl_perc, &lv_font_montserrat_14, 0);
+		lv_obj_align(disk_usage_lbl_perc, LV_ALIGN_RIGHT_MID, 0, 2);
 
-		ui_disk.disks[i].disk_usage_bar = lv_bar_create(ui_disk.disks[i].disk_card_obj);
-		lv_obj_set_size(ui_disk.disks[i].disk_usage_bar, 374, 12);
-		lv_obj_set_pos(ui_disk.disks[i].disk_usage_bar, content_x, 52);
-		lv_bar_set_range(ui_disk.disks[i].disk_usage_bar, 0, 100);
-		lv_bar_set_value(ui_disk.disks[i].disk_usage_bar, 0, LV_ANIM_OFF);
-		lv_obj_set_style_bg_color(ui_disk.disks[i].disk_usage_bar, UI_COL_BG, LV_PART_MAIN);
-		lv_obj_set_style_bg_opa(ui_disk.disks[i].disk_usage_bar, LV_OPA_COVER, LV_PART_MAIN);
-		lv_obj_set_style_border_color(ui_disk.disks[i].disk_usage_bar, UI_COL_ACCENT, LV_PART_MAIN);
-		lv_obj_set_style_border_width(ui_disk.disks[i].disk_usage_bar, 1, LV_PART_MAIN);
-		lv_obj_set_style_radius(ui_disk.disks[i].disk_usage_bar, 5, LV_PART_MAIN);
-		lv_obj_set_style_bg_color(ui_disk.disks[i].disk_usage_bar, UI_COL_ACCENT, LV_PART_INDICATOR);
-		lv_obj_set_style_radius(ui_disk.disks[i].disk_usage_bar, 5, LV_PART_INDICATOR);
+		lv_obj_t *disk_usage_bar = lv_bar_create(disk_card_obj);
+		lv_obj_set_size(disk_usage_bar, 374, 12);
+		lv_obj_set_pos(disk_usage_bar, content_x, 52);
+		lv_bar_set_range(disk_usage_bar, 0, 100);
+		lv_bar_set_value(disk_usage_bar, 0, LV_ANIM_OFF);
+		lv_obj_set_style_bg_color(disk_usage_bar, UI_COL_BG, LV_PART_MAIN);
+		lv_obj_set_style_bg_opa(disk_usage_bar, LV_OPA_COVER, LV_PART_MAIN);
+		lv_obj_set_style_border_color(disk_usage_bar, UI_COL_ACCENT, LV_PART_MAIN);
+		lv_obj_set_style_border_width(disk_usage_bar, 1, LV_PART_MAIN);
+		lv_obj_set_style_radius(disk_usage_bar, 5, LV_PART_MAIN);
+		lv_obj_set_style_bg_color(disk_usage_bar, UI_COL_ACCENT, LV_PART_INDICATOR);
+		lv_obj_set_style_radius(disk_usage_bar, 5, LV_PART_INDICATOR);
+
+		ui_disk.disks[i].disk_card_obj = disk_card_obj;
+		ui_disk.disks[i].disk_icon = disk_icon;
+		ui_disk.disks[i].disk_name_lbl = disk_name_lbl;
+		ui_disk.disks[i].disk_label_lbl = disk_label_lbl;
+		ui_disk.disks[i].disk_size_lbl = disk_size_lbl;
+		ui_disk.disks[i].disk_mnt_lbl = disk_mnt_lbl;
+		ui_disk.disks[i].disk_usage_lbl_perc = disk_usage_lbl_perc;
+		ui_disk.disks[i].disk_usage_bar = disk_usage_bar;
+
+
 	}
 }
 
@@ -782,8 +930,9 @@ void ui_update_disk_entry(uint8_t entry, const char *name, const char *label, co
 
 
 void ui_create_networks_entries(uint8_t count) {
+	lv_obj_t *container = tabs[TAB_NETWORK].container;
+	lv_obj_clean(container);
 	memset(ui_network.entries, 0, sizeof(ui_network.entries));
-	lv_obj_clean(tabs[TAB_NETWORK].container);
 
 	const int area_w = 460;
 	const int gap_x = 4;
@@ -791,65 +940,72 @@ void ui_create_networks_entries(uint8_t count) {
 	const int row_h = 84;
 	const int content_x = 70;
 
-	lv_obj_set_scroll_dir(tabs[TAB_NETWORK].container, LV_DIR_VER);
-	lv_obj_set_scrollbar_mode(tabs[TAB_NETWORK].container, LV_SCROLLBAR_MODE_AUTO);
-
-	lv_obj_set_flex_flow(tabs[TAB_NETWORK].container, LV_FLEX_FLOW_COLUMN);
-	lv_obj_set_style_pad_all(tabs[TAB_NETWORK].container, 4, 0);
-	lv_obj_set_style_pad_row(tabs[TAB_NETWORK].container, 8, 0);
-	lv_obj_set_scroll_dir(tabs[TAB_NETWORK].container, LV_DIR_VER);
-	lv_obj_set_scrollbar_mode(tabs[TAB_NETWORK].container, LV_SCROLLBAR_MODE_AUTO);
+	lv_obj_set_scroll_dir(container, LV_DIR_VER);
+	lv_obj_set_scrollbar_mode(container, LV_SCROLLBAR_MODE_AUTO);
+	lv_obj_set_flex_flow(container, LV_FLEX_FLOW_COLUMN);
+	lv_obj_set_style_pad_all(container, 4, 0);
+	lv_obj_set_style_pad_row(container, 8, 0);
+	lv_obj_set_scroll_dir(container, LV_DIR_VER);
+	lv_obj_set_scrollbar_mode(container, LV_SCROLLBAR_MODE_AUTO);
 
 	for (uint8_t i = 0; i < count; i++) {
 		int x = gap_x;
 		int y = gap_y + i * (row_h + gap_y);
 
-		ui_network.entries[i].network_card_obj = lv_obj_create(tabs[TAB_NETWORK].container);
-		lv_obj_set_size(ui_network.entries[i].network_card_obj, area_w, row_h);
-		lv_obj_set_pos(ui_network.entries[i].network_card_obj, x, y);
-		lv_obj_set_style_bg_color(ui_network.entries[i].network_card_obj, UI_COL_CARD_BG, 0);
-		lv_obj_set_style_border_color(ui_network.entries[i].network_card_obj, UI_COL_CARD_BORDER, 0);
-		lv_obj_set_style_border_width(ui_network.entries[i].network_card_obj, 1, 0);
-		lv_obj_set_style_radius(ui_network.entries[i].network_card_obj, 10, 0);
-		lv_obj_set_style_pad_hor(ui_network.entries[i].network_card_obj, 10, 0);
-		lv_obj_set_style_pad_ver(ui_network.entries[i].network_card_obj, 6, 0);
-		lv_obj_set_scrollbar_mode(ui_network.entries[i].network_card_obj, LV_SCROLLBAR_MODE_OFF);
-		lv_obj_set_scrollable(ui_network.entries[i].network_card_obj, false);
+		lv_obj_t *network_card_obj = lv_obj_create(container);
+		lv_obj_set_size(network_card_obj, area_w, row_h);
+		lv_obj_set_pos(network_card_obj, x, y);
+		lv_obj_set_style_bg_color(network_card_obj, UI_COL_CARD_BG, 0);
+		lv_obj_set_style_border_color(network_card_obj, UI_COL_CARD_BORDER, 0);
+		lv_obj_set_style_border_width(network_card_obj, 1, 0);
+		lv_obj_set_style_radius(network_card_obj, 10, 0);
+		lv_obj_set_style_pad_hor(network_card_obj, 10, 0);
+		lv_obj_set_style_pad_ver(network_card_obj, 6, 0);
+		lv_obj_set_scrollbar_mode(network_card_obj, LV_SCROLLBAR_MODE_OFF);
+		lv_obj_set_scrollable(network_card_obj, false);
 
-		ui_network.entries[i].icon = lv_image_create(ui_network.entries[i].network_card_obj);
-		lv_image_set_src(ui_network.entries[i].icon, &eth64);
-		lv_obj_set_pos(ui_network.entries[i].icon, 0, 0);
+		lv_obj_t *icon = lv_image_create(network_card_obj);
+		lv_image_set_src(icon, &eth64);
+		lv_obj_set_pos(icon, 0, 0);
 
-		ui_network.entries[i].status_dot = lv_obj_create(ui_network.entries[i].network_card_obj);
-		lv_obj_set_size(ui_network.entries[i].status_dot, 10, 10);
-		lv_obj_set_style_radius(ui_network.entries[i].status_dot, LV_RADIUS_CIRCLE, 0);
-		lv_obj_set_style_bg_color(ui_network.entries[i].status_dot, UI_COL_WARN_ACCENT, 0);
-		lv_obj_set_style_border_width(ui_network.entries[i].status_dot, 0, 0);
-		lv_obj_set_pos(ui_network.entries[i].status_dot, content_x, 7);
+		lv_obj_t *status_dot = lv_obj_create(network_card_obj);
+		lv_obj_set_size(status_dot, 10, 10);
+		lv_obj_set_style_radius(status_dot, LV_RADIUS_CIRCLE, 0);
+		lv_obj_set_style_bg_color(status_dot, UI_COL_WARN_ACCENT, 0);
+		lv_obj_set_style_border_width(status_dot, 0, 0);
+		lv_obj_set_pos(status_dot, content_x, 7);
 
-		ui_network.entries[i].ifname_lbl = lv_label_create(ui_network.entries[i].network_card_obj);
-		lv_obj_set_style_text_color(ui_network.entries[i].ifname_lbl, UI_COL_TEXT_MAIN, 0);
-		lv_obj_set_style_text_font(ui_network.entries[i].ifname_lbl, &lv_font_montserrat_18, 0);
-		lv_obj_set_pos(ui_network.entries[i].ifname_lbl, content_x + 16, 2);
-		lv_label_set_text(ui_network.entries[i].ifname_lbl, "--");
+		lv_obj_t *ifname_lbl = lv_label_create(network_card_obj);
+		lv_obj_set_style_text_color(ifname_lbl, UI_COL_TEXT_MAIN, 0);
+		lv_obj_set_style_text_font(ifname_lbl, &lv_font_montserrat_18, 0);
+		lv_obj_set_pos(ifname_lbl, content_x + 16, 2);
+		lv_label_set_text(ifname_lbl, "--");
 
-		ui_network.entries[i].mac_lbl = lv_label_create(ui_network.entries[i].network_card_obj);
-		lv_obj_set_style_text_color(ui_network.entries[i].mac_lbl, UI_COL_TEXT_MUTED, 0);
-		lv_obj_set_style_text_font(ui_network.entries[i].mac_lbl, &lv_font_montserrat_14, 0);
-		lv_obj_align(ui_network.entries[i].mac_lbl, LV_ALIGN_TOP_RIGHT, 0, 4);
-		lv_label_set_text(ui_network.entries[i].mac_lbl, "--:--:--:--:--:--");
+		lv_obj_t *mac_lbl = lv_label_create(network_card_obj);
+		lv_obj_set_style_text_color(mac_lbl, UI_COL_TEXT_MUTED, 0);
+		lv_obj_set_style_text_font(mac_lbl, &lv_font_montserrat_14, 0);
+		lv_obj_align(mac_lbl, LV_ALIGN_TOP_RIGHT, 0, 4);
+		lv_label_set_text(mac_lbl, "--:--:--:--:--:--");
 
-		ui_network.entries[i].ip_lbl = lv_label_create(ui_network.entries[i].network_card_obj);
-		lv_obj_set_style_text_color(ui_network.entries[i].ip_lbl, UI_COL_TEXT_MUTED, 0);
-		lv_obj_set_style_text_font(ui_network.entries[i].ip_lbl, &lv_font_montserrat_16, 0);
-		lv_obj_set_pos(ui_network.entries[i].ip_lbl, content_x, 26);
-		lv_label_set_text(ui_network.entries[i].ip_lbl, "--.--.--.--");
+		lv_obj_t *ip_lbl = lv_label_create(network_card_obj);
+		lv_obj_set_style_text_color(ip_lbl, UI_COL_TEXT_MUTED, 0);
+		lv_obj_set_style_text_font(ip_lbl, &lv_font_montserrat_16, 0);
+		lv_obj_set_pos(ip_lbl, content_x, 26);
+		lv_label_set_text(ip_lbl, "--.--.--.--");
 
-		ui_network.entries[i].stat_lbl = lv_label_create(ui_network.entries[i].network_card_obj);
-		lv_obj_set_style_text_color(ui_network.entries[i].stat_lbl, UI_COL_TEXT_MUTED, 0);
-		lv_obj_set_style_text_font(ui_network.entries[i].stat_lbl, &lv_font_montserrat_14, 0);
-		lv_obj_set_pos(ui_network.entries[i].stat_lbl, content_x, 50);
-		lv_label_set_text(ui_network.entries[i].stat_lbl, "RX: --   TX: --");
+		lv_obj_t *stat_lbl = lv_label_create(network_card_obj);
+		lv_obj_set_style_text_color(stat_lbl, UI_COL_TEXT_MUTED, 0);
+		lv_obj_set_style_text_font(stat_lbl, &lv_font_montserrat_14, 0);
+		lv_obj_set_pos(stat_lbl, content_x, 50);
+		lv_label_set_text(stat_lbl, "RX: --   TX: --");
+
+		ui_network.entries[i].network_card_obj = network_card_obj;
+		ui_network.entries[i].icon = icon;
+		ui_network.entries[i].status_dot = status_dot;
+		ui_network.entries[i].ifname_lbl = ifname_lbl;
+		ui_network.entries[i].mac_lbl = mac_lbl;
+		ui_network.entries[i].ip_lbl = ip_lbl;
+		ui_network.entries[i].stat_lbl = stat_lbl;
 	}
 }
 
