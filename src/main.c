@@ -1,6 +1,12 @@
 #include "main.h"
 #include "esp_log.h"
 
+//static void close_alert_cb(lv_event_t * e) {
+//    lv_obj_t * alert = (lv_obj_t *)lv_event_get_user_data(e);
+//    if (alert != NULL) {
+//        lv_obj_delete(alert); // В LVGL v8 используй lv_obj_del(alert);
+//    }
+//}
 
 void app_main() {
 	init_usb_serial();
@@ -36,6 +42,32 @@ void app_main() {
 		ui_tabs_init(scr);
 		ui_create_offline_tabs_content();
 		
+		/*lv_obj_t *alert = lv_obj_create(scr);
+		lv_obj_set_style_bg_color(alert, UI_COL_CARD_BG, 0);
+		lv_obj_set_style_border_color(alert, UI_COL_ACCENT, 0);
+		lv_obj_set_style_border_width(alert, 1, 0);
+		lv_obj_set_style_radius(alert, 5, 0);
+		lv_obj_set_scrollbar_mode(alert, LV_SCROLLBAR_MODE_OFF);
+		lv_obj_set_scrollable(alert, false);
+		lv_obj_set_size(alert, 320, 140);
+		lv_obj_center(alert);
+
+		lv_obj_t *close_btn = lv_button_create(alert);
+		lv_obj_align(close_btn, LV_ALIGN_BOTTOM_LEFT, 5, 5);
+		lv_obj_set_style_radius(close_btn, 5, 0);
+		lv_obj_set_style_bg_color(close_btn, UI_COL_CARD_BG, LV_STATE_DEFAULT);
+		lv_obj_set_style_bg_opa(close_btn, LV_OPA_COVER, LV_STATE_DEFAULT);
+		lv_obj_set_style_border_color(close_btn, UI_COL_ACCENT, LV_STATE_DEFAULT);
+		lv_obj_set_style_border_width(close_btn, 2, LV_STATE_DEFAULT);
+		lv_obj_set_style_bg_opa(close_btn, LV_OPA_COVER, LV_STATE_PRESSED);
+		lv_obj_add_event_cb(close_btn, close_alert_cb, LV_EVENT_CLICKED, alert);
+
+		lv_obj_t *close_lbl = lv_label_create(close_btn);
+		lv_label_set_text(close_lbl, "CLOSE");
+		lv_obj_set_style_text_color(close_lbl, UI_COL_ACCENT, 0);
+		lv_obj_set_style_text_font(close_lbl, &lv_font_montserrat_18, 0);
+		lv_obj_center(close_lbl);*/
+
     	lvgl_port_unlock();
 	}
 

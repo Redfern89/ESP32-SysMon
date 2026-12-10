@@ -51,15 +51,22 @@ typedef enum {
 
 // Идентификаторы команд для отправки по USB/Serial в py-daemon
 typedef enum {
-    CTRL_CMD_LOCK      = 0x01,
-    CTRL_CMD_LOGOUT    = 0x02,
-    CTRL_CMD_SUSPEND   = 0x03,
-    CTRL_CMD_REBOOT    = 0x04,
-    CTRL_CMD_SHUTDOWN  = 0x05,
+	CTRL_CMD_PREV      = 0x01,
+	CTRL_CMD_PLAY      = 0x02,
+	CTRL_CMD_STOP      = 0x03,
+	CTRL_CMD_PAUSE     = 0x04,
+	CTRL_CMD_NEXT      = 0x05,
+	
 	CTRL_CMD_VOL_DOWN  = 0x06,
 	CTRL_CMD_VOL_UP    = 0x07,
 	CTRL_CMD_VOL_MUTE  = 0x08
 } ctrl_cmd_t;
+
+typedef struct {
+	ctrl_cmd_t cmd;
+	uint8_t tag;
+	uint8_t payload;
+} ctrl_map_t;
 
 typedef struct {
 	char key[STR_LENGTH];

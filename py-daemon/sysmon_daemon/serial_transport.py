@@ -3,9 +3,8 @@
 from __future__ import annotations
 
 import threading
-
+import time
 import serial
-
 
 class SerialTransport:
     def __init__(self, device: str, baudrate: int) -> None:
@@ -25,7 +24,7 @@ class SerialTransport:
                 return True
             try:
                 self._serial = serial.Serial(
-                    self.device, self.baudrate, timeout=0.2, write_timeout=1
+                    self.device, self.baudrate, timeout=0.05, write_timeout=1
                 )
             except (serial.SerialException, OSError):
                 self._serial = None
@@ -35,17 +34,20 @@ class SerialTransport:
         return True
 
     def read(self) -> bytes:
-        with self._lock:
-            if self._serial is None or not self._serial.is_open:
-                return b""
-            waiting = self._serial.in_waiting
-            return self._serial.read(waiting if waiting > 0 else 1)
+        ser = self._serial
+        if ser is None or not ser.is_open:
+            return b""
+        waiting = ser.in_waiting
+        if waiting <= 0:
+            time.sleep(0.02)
+            return b""
+        return ser.read(waiting)
 
     def write(self, data: bytes) -> int:
-        with self._lock:
-            if self._serial is None or not self._serial.is_open:
-                raise serial.SerialException("serial port is not open")
-            return self._serial.write(data)
+        ser = self._serial
+        if ser is None or not ser.is_open:
+            raise serial.SerialException("serial port is not open")
+        return ser.write(data)
 
     def close(self) -> None:
         with self._lock:

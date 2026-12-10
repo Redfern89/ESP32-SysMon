@@ -1,8 +1,57 @@
-import os
-import pwd
-import shutil
-import subprocess
+import time
+from evdev import UInput, ecodes as e
 
+class SoundControl:
+    def __init__(self):
+        capabilities = {
+            e.EV_KEY: [
+                e.KEY_VOLUMEUP,
+                e.KEY_VOLUMEDOWN,
+                e.KEY_MUTE,
+                e.KEY_PLAY,
+                e.KEY_PAUSE,
+                e.KEY_STOP,
+                e.KEY_NEXTSONG,
+                e.KEY_PREVIOUSSONG
+            ]
+        }
+        self.user_input = UInput(capabilities, name="esp32-sysmon-daemon")
+
+    def key_press(self, key_code: int):
+        self.user_input.write(e.EV_KEY, key_code, 1)
+        self.user_input.syn()
+        time.sleep(0.01)
+        self.user_input.write(e.EV_KEY, key_code, 0)
+        self.user_input.syn()
+
+    def up(self):
+        self.key_press(e.KEY_VOLUMEUP)
+
+    def down(self):
+        self.key_press(e.KEY_VOLUMEDOWN)
+
+    def mute(self):
+        self.key_press(e.KEY_MUTE)
+
+    def prev(self):
+        self.key_press(e.KEY_PREVIOUSSONG)
+
+    def play(self):
+        self.key_press(e.KEY_PLAY)
+
+    def stop(self):
+        self.key_press(e.KEY_STOP)
+
+    def pause(self):
+        self.key_press(e.KEY_PAUSE)
+
+    def next(self):
+        self.key_press(e.KEY_NEXTSONG)
+
+    def close(self):
+        self.user_input.close()
+
+'''
 class VolumeControl:
     def __init__(self, target_uid: int = 1000):
         self.uid = target_uid
@@ -53,3 +102,4 @@ class VolumeControl:
             self._run(["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"])
         elif self.backend == "pulse":
             self._run(["pactl", "set-sink-mute", "@DEFAULT_SINK@", "toggle"])
+'''

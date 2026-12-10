@@ -7,3 +7,4 @@ py-daemon/__pycache__/
 py-daemon/*.pyc
 py-daemon/.venv/
 py-daemon/venv/
+py-daemon/sysmon_daemon/__pycache__/

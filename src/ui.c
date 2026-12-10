@@ -403,29 +403,26 @@ void ui_ram_init_tab(void) {
 	ui_ram.ram_bar = ram_bar;
 }
 
+static const ctrl_map_t ctrl_map[] = {
+	{ .cmd = CTRL_CMD_VOL_DOWN, .tag = 1, .payload = 1 },
+	{ .cmd = CTRL_CMD_VOL_UP,   .tag = 1, .payload = 2 },
+	{ .cmd = CTRL_CMD_VOL_MUTE, .tag = 1, .payload = 3 },
+
+	{ .cmd = CTRL_CMD_PREV,     .tag = 2, .payload = 1 },
+	{ .cmd = CTRL_CMD_PLAY,     .tag = 2, .payload = 2 },
+	{ .cmd = CTRL_CMD_STOP,     .tag = 2, .payload = 3 },
+	{ .cmd = CTRL_CMD_PAUSE,    .tag = 2, .payload = 4 },
+	{ .cmd = CTRL_CMD_NEXT,     .tag = 2, .payload = 5 }
+};
+
 static void control_btn_cb(lv_event_t * e) {
     ctrl_cmd_t cmd = (ctrl_cmd_t)(intptr_t)lv_event_get_user_data(e);
-	uint8_t send = 0;
-	uint8_t tag = 0;
-    
-	switch (cmd) {
-		case CTRL_CMD_VOL_DOWN:
-			send = 1;
-			tag = 1;
-			break;
-		case CTRL_CMD_VOL_UP:
-			send = 2;
-			tag = 1;
-			break;
-		case CTRL_CMD_VOL_MUTE:
-			send = 3;
-			tag = 1;
-			break;
-		default:
-			return;
-	}
 
-	usb_send_packet(tag, &send, sizeof(send));
+	for (size_t i = 0; i < sizeof(ctrl_map) / sizeof(ctrl_map[0]); i++) {
+		if (ctrl_map[i].cmd == cmd) {
+			usb_send_packet(ctrl_map[i].tag, &ctrl_map[i].payload, sizeof(ctrl_map[i].payload));
+		}
+	}
 }
 
 static lv_obj_t * create_ctrl_btn(lv_obj_t *parent, const char *text, lv_color_t accent_col, ctrl_cmd_t cmd) {
@@ -493,32 +490,18 @@ void ui_tab_control_init(void) {
 	lv_obj_t *row_volume = create_ctrl_card(container, "VOLUME CONTROL");
 	create_ctrl_btn(row_volume, "VOL -", UI_COL_ACCENT,      CTRL_CMD_VOL_DOWN);
 	create_ctrl_btn(row_volume, "VOL +", UI_COL_ACCENT,      CTRL_CMD_VOL_UP);
-	create_ctrl_btn(row_volume, "MUTE",  UI_COL_WARN_ACCENT, CTRL_CMD_VOL_MUTE);
+	create_ctrl_btn(row_volume, "TOGGLE MUTE",  UI_COL_WARN_ACCENT, CTRL_CMD_VOL_MUTE);
+	
+	lv_obj_t *row_song = create_ctrl_card(container, "TRACK CONTROL");
+	create_ctrl_btn(row_song, LV_SYMBOL_PREV, UI_COL_ACCENT, CTRL_CMD_PREV);
+	create_ctrl_btn(row_song, LV_SYMBOL_PLAY, UI_COL_ACCENT, CTRL_CMD_PLAY);
+	create_ctrl_btn(row_song, LV_SYMBOL_STOP, UI_COL_WARN_ACCENT, CTRL_CMD_STOP);
+	create_ctrl_btn(row_song, LV_SYMBOL_PAUSE, UI_COL_ACCENT, CTRL_CMD_PAUSE);
+	create_ctrl_btn(row_song, LV_SYMBOL_NEXT, UI_COL_ACCENT, CTRL_CMD_NEXT);
 
-	lv_obj_t *card_volume = lv_obj_get_parent(row_volume);
-	lv_obj_t *vol_bar = lv_bar_create(card_volume);
-	lv_obj_set_size(vol_bar, lv_pct(100), 14); 
-	lv_bar_set_range(vol_bar, 0, 100);
-	lv_bar_set_value(vol_bar, 50, LV_ANIM_OFF);
-	lv_obj_set_style_margin_top(vol_bar, 15, 0);
-
-	lv_obj_set_style_bg_color(vol_bar, UI_COL_BG, LV_PART_MAIN);
-	lv_obj_set_style_bg_opa(vol_bar, LV_OPA_COVER, LV_PART_MAIN);
-	lv_obj_set_style_border_color(vol_bar, UI_COL_ACCENT, LV_PART_MAIN);
-	lv_obj_set_style_border_width(vol_bar, 1, LV_PART_MAIN);
-	lv_obj_set_style_radius(vol_bar, 4, LV_PART_MAIN);
-	lv_obj_set_style_bg_color(vol_bar, UI_COL_ACCENT, LV_PART_INDICATOR);
-	lv_obj_set_style_bg_opa(vol_bar, LV_OPA_COVER, LV_PART_INDICATOR);
-	lv_obj_set_style_radius(vol_bar, 4, LV_PART_INDICATOR);
-
-    lv_obj_t *row_session = create_ctrl_card(container, "SESSION CONTROL");
-    create_ctrl_btn(row_session, "LOCK",    UI_COL_ACCENT, CTRL_CMD_LOCK);
-    create_ctrl_btn(row_session, "LOGOUT",  UI_COL_ACCENT, CTRL_CMD_LOGOUT);
-    create_ctrl_btn(row_session, "SLEEP",   UI_COL_ACCENT, CTRL_CMD_SUSPEND);
-
-    lv_obj_t *row_power = create_ctrl_card(container, "SYSTEM POWER");
-    create_ctrl_btn(row_power, "REBOOT",    UI_COL_ACCENT,      CTRL_CMD_REBOOT);
-    create_ctrl_btn(row_power, "SHUTDOWN",  UI_COL_WARN_ACCENT, CTRL_CMD_SHUTDOWN);
+    //lv_obj_t *row_power = create_ctrl_card(container, "SYSTEM POWER");
+    //create_ctrl_btn(row_power, "REBOOT",    UI_COL_ACCENT,      CTRL_CMD_REBOOT);
+    //create_ctrl_btn(row_power, "SHUTDOWN",  UI_COL_WARN_ACCENT, CTRL_CMD_SHUTDOWN);
 }
 
 

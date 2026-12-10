@@ -5,7 +5,7 @@ from __future__ import annotations
 import threading
 import time
 
-from control import VolumeControl
+from control import SoundControl
 from proto import Packer
 from sysinfo import SysInfo
 
@@ -25,18 +25,33 @@ class SysMonDaemon:
         self.slow_interval = SLOW_PACKET_INTERVAL
         self.tx = 0
         self.rx = 0
-        self.volcontrol = VolumeControl()
+        self.volcontrol = SoundControl()
 
     def handle_tlv_packet(self, tag: int, payload: bytes) -> None:
-        if tag != 0x01 or not payload:
+        if tag not in [0x01, 0x02] or not payload:
             return
+
         command = payload[0]
-        if command == 0x01:
-            self.volcontrol.change_volume(-5)
-        elif command == 0x02:
-            self.volcontrol.change_volume(5)
-        elif command == 0x03:
-            self.volcontrol.toggle_mute()
+
+        if tag == 0x01:
+            if command == 0x01:
+                self.volcontrol.down()
+            elif command == 0x02:
+                self.volcontrol.up()
+            elif command == 0x03:
+                self.volcontrol.mute()
+
+        if tag == 0x02:
+            if command == 0x01:
+                self.volcontrol.prev()
+            if command == 0x02:
+                self.volcontrol.play()
+            if command == 0x03:
+                self.volcontrol.stop()
+            if command == 0x04:
+                self.volcontrol.pause()
+            if command == 0x05:
+                self.volcontrol.next()
 
     def _receive_loop(self) -> None:
         decoder = TLVStreamDecoder()
@@ -156,6 +171,7 @@ class SysMonDaemon:
             if worker and worker.is_alive():
                 worker.join(timeout=1.0)
         self.transport.close()
+        self.volcontrol.close()
 
 
 def serial_error_types():
