@@ -182,7 +182,8 @@ bool tlv_copy_ip_entry(const tlv_packet_t *pkt, size_t *offset, uint8_t ip[4]) {
 
 bool parse_pc_info2(const tlv_packet_t *pkt, new_pc_info_t *data) {
 	size_t offset = 0;
-	if (pkt->tag != TLV_PCINFO_TAG) return false;
+	if (pkt->tag != PCINFO_TAG) return false;
+	//if (pkt->tag != TLV_PCINFO_TAG) return false;
 
 	if (!tlv_read_u8_entry(pkt, &offset, &data->count)) return false;
 
@@ -203,25 +204,8 @@ bool parse_pc_info2(const tlv_packet_t *pkt, new_pc_info_t *data) {
 	return true;
 }
 
-bool parse_pc_info(const tlv_packet_t *pkt, pc_info_t *data) {
-	size_t offset = 0;
-
-	if (pkt->tag == TLV_PCINFO_TAG) {
-		if (!tlv_copy_str_entry(pkt, &offset, data->whoami, sizeof(data->whoami))) return false;
-		if (!tlv_copy_str_entry(pkt, &offset, data->hostname, sizeof(data->hostname))) return false;
-		if (!tlv_copy_str_entry(pkt, &offset, data->os_name, sizeof(data->os_name))) return false;
-		if (!tlv_copy_str_entry(pkt, &offset, data->uptime, sizeof(data->uptime))) return false;
-		if (!tlv_copy_str_entry(pkt, &offset, data->load_avg, sizeof(data->load_avg))) return false;
-		if (!tlv_copy_str_entry(pkt, &offset, data->kernel_version, sizeof(data->kernel_version))) return false;
-	} else {
-		return false;
-	}
-
-	return true;
-}
-
 bool parse_cpu_info(const tlv_packet_t *pkt, cpu_info_t *data) {
-	if (pkt->tag != TLV_CPUINFO_TAG) return false;
+	if (pkt->tag != CPUINFO_TAG) return false;
 	size_t offset = 0;
 	uint8_t cpu_cores_safe = 0;
 
@@ -248,7 +232,7 @@ bool parse_cpu_info(const tlv_packet_t *pkt, cpu_info_t *data) {
 }
 
 bool parse_ram_stats(const tlv_packet_t *pkt, ram_stats_t *data) {
-	if (pkt->tag != TLV_RAM_STATS_TAG) return false;
+	if (pkt->tag != RAM_STATS_TAG) return false;
 	if (pkt->len < 24) return false;
 	size_t offset = 0;
 
@@ -264,7 +248,7 @@ bool parse_ram_stats(const tlv_packet_t *pkt, ram_stats_t *data) {
 }
 
 bool parse_ram_info(const tlv_packet_t *pkt, ram_info_t *data) {
-	if (pkt->tag != TLV_RAM_INFO_TAG) return false;
+	if (pkt->tag != RAMDMI_TAG) return false;
 	if (pkt->len < 11) return false;
 	size_t offset = 0;
 	uint8_t count = 0;
@@ -286,7 +270,7 @@ bool parse_ram_info(const tlv_packet_t *pkt, ram_info_t *data) {
 }
 
 bool parse_temp_info(const tlv_packet_t *pkt, temp_info_t *data) {
-	if (pkt->tag != TLV_TEMP_INFO_TAG) return false;
+	if (pkt->tag != TEMPERATURE_TAG) return false;
 	
 	size_t offset = 0;
 	uint8_t count = 0;
@@ -321,7 +305,7 @@ bool parse_temp_info(const tlv_packet_t *pkt, temp_info_t *data) {
 }
 
 bool parse_disks_info(const tlv_packet_t *pkt, disk_info_t *data) {
-	if (pkt->tag != TLV_DISKS_INFO_TAG) return false;
+	if (pkt->tag != DISKS_TAG) return false;
 	size_t offset = 0;
 	uint8_t count = 0;
 
@@ -350,7 +334,7 @@ bool parse_disks_info(const tlv_packet_t *pkt, disk_info_t *data) {
 }
 
 bool parse_net_info(const tlv_packet_t *pkt, net_info_t *data) {
-	if (pkt->tag != TLV_NET_INFO_TAG) return false;
+	if (pkt->tag != NETWORK_TAG) return false;
 	size_t offset = 0;
 	uint8_t count = 0;
 
@@ -372,4 +356,44 @@ bool parse_net_info(const tlv_packet_t *pkt, net_info_t *data) {
 
 	data->count = count;
 	return true;
+}
+
+size_t build_tlv_packet(uint8_t *buf, size_t out_size, uint8_t tag, const void *payload, uint16_t len) {
+	size_t total_size = TLV_MIN_BYTES + len;
+
+	if (buf == NULL || total_size > out_size) return 0;
+
+	buf[0] = TLV_SYNC1;
+	buf[1] = TLV_SYNC2;
+	buf[2] = tag;
+	buf[3] = (uint8_t)((len >> 8) & 0xFF);
+	buf[4] = (len & 0xFF);
+
+	if (payload != NULL && len > 0) {
+		memcpy(&buf[5], payload, len);
+	}
+
+	uint8_t crc8 = calc_crc8_le(buf, total_size -1);
+	buf[len + TLV_MIN_BYTES -1] = crc8;
+
+	return total_size;
+}
+
+size_t usb_send_packet(uint8_t tag, const void *payload, uint16_t len) {
+	uint8_t buf[64]; 
+	size_t send_len = 0;
+
+	send_len = build_tlv_packet(buf, sizeof(buf), tag, payload, len);
+
+	if (send_len > 0) {
+		int written = usb_serial_jtag_write_bytes(buf, send_len, pdMS_TO_TICKS(100));
+
+		if (written < 0) {
+			return 0;
+		}
+
+		return written;
+	}
+
+	return 0;
 }

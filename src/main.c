@@ -19,15 +19,12 @@ void app_main() {
 	uint8_t rx_nets_count = 0;
 
 	static tlv_packet_t pkt = {0};
-	//static pc_info_t pc_info = {0};
 	static new_pc_info_t new_pc_info = {0};
 	static cpu_info_t cpu_info = {0};
 	static ram_stats_t ram_stats = {0};
 	static temp_info_t temp_info = {0};
 	static disk_info_t disk_info = {0};
 	static net_info_t net_info = {0};
-
-	char bytes_h[16];
 
 	if (lvgl_port_lock(-1)) {
 		lv_obj_t *scr = lv_disp_get_scr_act(disp);
@@ -57,117 +54,49 @@ void app_main() {
 					if (parse_pc_info2(&pkt, &new_pc_info)) {
 						if (rx_main_info_cnt != new_pc_info.count) {
 							rx_main_info_cnt = new_pc_info.count;
-							ui_tab_main_info_init(new_pc_info.count);
-							for (uint8_t i = 0; i < new_pc_info.count; i++) {
-								ui_create_main_info_key_vals(i, new_pc_info.pc_info_entry[i].count);
-							}
+							ui_main_info_init_tab(&new_pc_info);
 						}
-
-						for (uint8_t i = 0; i < new_pc_info.count; i++) {
-							ui_update_main_info_tile(i, new_pc_info.pc_info_entry[i].info_title);
-							for (uint8_t j = 0; j < new_pc_info.pc_info_entry[i].count; j++) {
-								
-								const char *key = new_pc_info.pc_info_entry[i].pc_info_key_val_entries[j].key;
-								const char *val = new_pc_info.pc_info_entry[i].pc_info_key_val_entries[j].val;
-
-								if (strcmp(key, "PORT") == 0) {
-									ui_set_online(val);
-								}
-								if ((strcmp(key, "RX") == 0) || (strcmp(key, "TX") == 0) || (strcmp(key, "RAM") == 0)) {
-									/* Тут живем в страхе, что не прилетит мусор */
-									uint64_t bytes = strtoull(val, NULL, 10);
-									format_bytes(bytes, bytes_h, sizeof(bytes_h));
-									ui_update_main_info_key_val(i, j, key, bytes_h);
-								} else {
-									ui_update_main_info_key_val(i, j, key, val);
-								}
-							}
-						}
+						ui_update_pc_info(&new_pc_info);
 					}
 					
 					if (parse_cpu_info(&pkt, &cpu_info)) {
 						if (rx_cpu_cores != cpu_info.cores_count) {
 							rx_cpu_cores = cpu_info.cores_count;
-							ui_tab_cpu_init(cpu_info.cpu_name, cpu_info.cores_count);
+							ui_cpu_init_tab(&cpu_info);
 						}
-
-						ui_update_cpu_usage(cpu_info.total_usage);
-						for (uint8_t i = 0; i < cpu_info.cores_count; i++) {
-							ui_update_cpu_cores_usage(i, cpu_info.cpu_core[i].usage, cpu_info.cpu_core[i].clock);
-						}
+						ui_update_cpu(&cpu_info);
 					}
 
 					if (parse_ram_stats(&pkt, &ram_stats)) {
 						if (!ram_stats_first_rx) {
 							ram_stats_first_rx = true;
-							ui_tab_ram_init();
+							ui_ram_init_tab();
 						}
-						ui_update_ram_stats(ram_stats.total, ram_stats.free, ram_stats.avail, ram_stats.usage);
+						ui_update_ram_stats(&ram_stats);
 					}
 
 					if (parse_temp_info(&pkt, &temp_info)) {
 						if (rx_tmp_sensors != temp_info.count) {
 							rx_tmp_sensors = temp_info.count;
-							ui_create_temperature_entries(temp_info.count);
-
-							for (uint8_t i = 0; i < temp_info.count; i++) {
-								ui_create_temperature_values_entries(i, temp_info.temp_sensor[i].count);
-							}
+							ui_temperature_init_tab(&temp_info);
 						}
-
-						for (uint8_t i = 0; i < temp_info.count; i++) {
-							ui_update_temperature_entry(i, temp_info.temp_sensor[i].sensor_name);
-							for (uint8_t j = 0; j < temp_info.temp_sensor[i].count; j++) {
-								ui_update_temperature_entry_values(i, j, 
-										temp_info.temp_sensor[i].sensor_values[j].temp_max,
-										temp_info.temp_sensor[i].sensor_values[j].temp_input,
-										temp_info.temp_sensor[i].sensor_values[j].temp_value,
-										temp_info.temp_sensor[i].sensor_values[j].temp_label
-								);
-							}
-						}
+						ui_update_temperature(&temp_info);
 					}
 
 					if (parse_disks_info(&pkt, &disk_info)) {
 						if (rx_disks_count != disk_info.count) {
 							rx_disks_count = disk_info.count;
-							ui_create_disks_entries(disk_info.count);
+							ui_disks_init_tab(&disk_info);
 						}
-					
-
-						for (uint8_t i = 0; i < disk_info.count; i++) {
-							ui_update_disk_entry(i, 
-									disk_info.items[i].dev_name,
-									disk_info.items[i].label,
-									disk_info.items[i].mnt,
-									disk_info.items[i].total,
-									disk_info.items[i].avail,
-									disk_info.items[i].used,
-									disk_info.items[i].usage,
-									disk_info.items[i].is_rota_flag,
-									disk_info.items[i].is_hotplug_flag
-							);
-						}
+						ui_update_disk(&disk_info);
 					}
 
 					if (parse_net_info(&pkt, &net_info)) {
 						if (rx_nets_count != net_info.count) {
 							rx_nets_count = net_info.count;
-							ui_create_networks_entries(net_info.count);
+							ui_networks_init_tab(&net_info);
 						}
-						for (uint8_t i = 0; i < net_info.count; i++) {
-							ui_update_network_entry(i,
-									net_info.net_dev[i].state,
-									net_info.net_dev[i].type,
-									net_info.net_dev[i].ifname,
-									net_info.net_dev[i].mac,
-									net_info.net_dev[i].ipv4,
-									net_info.net_dev[i].rx,
-									net_info.net_dev[i].tx,
-									net_info.net_dev[i].ssid,
-									net_info.net_dev[i].signal
-							);
-						}
+						ui_update_network(&net_info);
 					}
 
 					tlv_next(buf, pos, &pkt);

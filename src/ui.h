@@ -5,8 +5,12 @@
 #include "lvgl.h"
 #include "esp_lvgl_port.h"
 #include "misc.h"
+#include "proto.h"
+
+#define CYBERPUNK_THEME
 
 /* Палитра цветов в кибер-панк стиле */
+#ifdef CYBERPUNK_THEME
 #define UI_COL_BG          lv_color_hex(0x0D1117)
 #define UI_COL_ACCENT      lv_color_hex(0xFFFF23)
 #define UI_COL_WARN_ACCENT lv_color_hex(0xFF0000)
@@ -21,8 +25,10 @@
 #define UI_COL_ACCENT      lv_color_hex(0x28FF52)
 #endif
 
+#endif
+
+#ifdef MATERIAL_THEME
 /* Палитра цветов (Бело-синяя светлая тема) */
-/*
 #define UI_COL_BG          lv_color_hex(0xF4F7FA) // Светлый холодный серо-голубой фон
 #define UI_COL_ACCENT      lv_color_hex(0x0066FF) // Яркий, насыщенный синий акцент
 #define UI_COL_WARN_ACCENT lv_color_hex(0xE53935) // Смягченный красный (не режет глаз на белом)
@@ -31,7 +37,7 @@
 #define UI_COL_TEXT_DARK   lv_color_hex(0xFFFFFF) // Инвертированный белый текст (для синих кнопок)
 #define UI_COL_CARD_BG     lv_color_hex(0xFFFFFF) // Чисто белые карточки (отлично читаются на фоне BG)
 #define UI_COL_CARD_BORDER lv_color_hex(0xCBD5E1) // Мягкая серо-голубая обводка карточек
-*/
+#endif
 
 #define TABS_SKEW_PX  25
 #define TAB_MAIN_INFO 0
@@ -76,7 +82,6 @@ typedef struct {
 	lv_obj_t *status_dot;
 	lv_obj_t *tabs_tileview;
 	tab_btn_t tabs[10];
-
 } ui_global_t;
 
 typedef struct {
@@ -175,41 +180,71 @@ typedef struct {
 	uint8_t count;
 } ui_network_t;
 
-extern void ui_create_offline_tabs_content(void);
+
+// ==========================================
+// Общий UI, шапка, вкладки и статус связи
+// ==========================================
 extern void ui_create_header(lv_obj_t *parent);
+extern void ui_tabs_init(lv_obj_t *parent);
+extern void ui_tab_control_init(void);
+extern void ui_create_offline_tabs_content(void);
+
 extern void ui_update_user_host(const char *user, const char *host);
 extern void ui_set_offline(void);
 extern void ui_set_online(const char *port);
 
-extern void ui_tabs_init(lv_obj_t *parent);
-extern void ui_create_cpu_cores_grid(lv_obj_t *parent, uint8_t count);
-extern void ui_tab_ram_init(void);
-extern void ui_tab_control_init(void);
-
+// ==========================================
+// Основная информация (Main Info / PC Info)
+// ==========================================
+extern void ui_main_info_init_tab(const new_pc_info_t *new_pc_info);
+extern void ui_create_main_info_cards(uint8_t count);
 extern void ui_create_main_info_key_vals(uint8_t entry, uint8_t count);
 extern void ui_update_main_info_tile(uint8_t entry, const char *title);
 extern void ui_update_main_info_key_val(uint8_t entry, uint8_t row, const char *key, const char *val);
-extern void ui_tab_main_info_init(uint8_t count);
-extern void ui_create_main_info_cards(uint8_t count);
+extern void ui_update_pc_info(const new_pc_info_t *pc_info);
 
+// ==========================================
+// Процессор (CPU)
+// ==========================================
+extern void ui_cpu_init_tab(const cpu_info_t *cpu_info);
 extern void ui_create_cpu_chart(lv_obj_t *parent, const char *cpu_name);
-extern void ui_tab_cpu_init(const char *cpu_name, uint8_t cores_count);
-extern void ui_update_cpu_cores_usage(uint8_t core, uint8_t usage, uint16_t clock);
-extern void ui_update_cpu_usage(uint8_t total_usage);
+extern void ui_create_cpu_cores_grid(lv_obj_t *parent, uint8_t count);
 extern void ui_clean_cpu_cores(void);
+extern void ui_update_cpu_usage(uint8_t total_usage);
+extern void ui_update_cpu_cores_usage(uint8_t core, uint8_t usage, uint16_t clock);
+extern void ui_update_cpu(const cpu_info_t *cpu_info);
 
+// ==========================================
+// Оперативная память (RAM)
+// ==========================================
+extern void ui_ram_init_tab(void);
 extern void ui_create_ram_chart(lv_obj_t *parent);
-extern void ui_update_ram_stats(uint64_t total, uint64_t free, uint64_t avail, uint8_t usage);
+extern void ui_update_ram_stats(const ram_stats_t *ram_stats);
 
+// ==========================================
+// Температура (Temperature)
+// ==========================================
+extern void ui_temperature_init_tab(const temp_info_t *temp_info);
 extern void ui_create_temperature_entries(uint8_t count);
 extern void ui_create_temperature_values_entries(uint8_t entry, uint8_t count);
 extern void ui_update_temperature_entry(uint8_t entry, const char *name);
 extern void ui_update_temperature_entry_values(uint8_t entry, uint8_t val_entry, uint32_t temp_max, uint32_t temp_input, uint8_t temp_value, const char *temp_label);
+extern void ui_update_temperature(const temp_info_t *temp_info);
 
+// ==========================================
+// Диски / Накопители (Disks)
+// ==========================================
+extern void ui_disks_init_tab(const disk_info_t *disk_info);
 extern void ui_create_disks_entries(uint8_t disks_count);
 extern void ui_update_disk_entry(uint8_t entry, const char *name, const char *label, const char *mnt, uint64_t total, uint64_t avail, uint64_t used, uint8_t usage, uint8_t rota_flag, uint8_t hotplug_flag);
+extern void ui_update_disk(disk_info_t *disk_info);
 
-extern void ui_create_networks_entries(uint8_t count);
+// ==========================================
+// Сеть (Networks)
+// ==========================================
+extern void ui_networks_init_tab(const net_info_t *net_info);
+extern void ui_create_networks_entries(uint8_t net_devices_count);
 extern void ui_update_network_entry(uint8_t entry, bool state, uint8_t type, const char *ifname, const uint8_t mac[6], const uint8_t ipv4[4], uint64_t rx, uint64_t tx, const char *ssid, uint8_t signal);
+extern void ui_update_network(const net_info_t *net_info);
 
 #endif /* UI_H_ */

@@ -24,7 +24,7 @@
 
 #include "hardware.h"
 #include "ui.h"
-#include "proto.h"
+
 
 #define CPU_NAME_TAG          0x01
 #define HOSTNAME_TAG          0x02

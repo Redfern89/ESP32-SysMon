@@ -288,7 +288,32 @@ void ui_update_main_info_key_val(uint8_t entry, uint8_t row, const char *key, co
 	lv_label_set_text(val_lbl, val);
 }
 
-void ui_tab_main_info_init(uint8_t count) {
+void ui_update_pc_info(const new_pc_info_t *pc_info) {
+	char bytes_h[16];
+	
+	for (uint8_t i = 0; i < pc_info->count; i++) {
+		ui_update_main_info_tile(i, pc_info->pc_info_entry[i].info_title);
+		for (uint8_t j = 0; j < pc_info->pc_info_entry[i].count; j++) {
+			const char *key = pc_info->pc_info_entry[i].pc_info_key_val_entries[j].key;
+			const char *val = pc_info->pc_info_entry[i].pc_info_key_val_entries[j].val;
+			
+			if (strcmp(key, "PORT") == 0) {
+				ui_set_online(val);
+			}
+
+			if ((strcmp(key, "TX") == 0) || (strcmp(key, "RX") == 0) || (strcmp(key, "RAM") == 0)) {
+				uint64_t bytes = strtoull(val, NULL, 10);
+				format_bytes(bytes, bytes_h, sizeof(bytes_h));
+				ui_update_main_info_key_val(i, j, key, bytes_h);
+			} else {
+				ui_update_main_info_key_val(i, j, key, val);
+			}
+
+		}
+	}
+}
+
+void ui_main_info_init_tab(const new_pc_info_t *new_pc_info) {
 	lv_obj_t *container = tabs[TAB_MAIN_INFO].container;
     lv_obj_clean(container);
 	memset(ui_main_info.info_entries, 0, sizeof(ui_main_info.info_entries));
@@ -297,15 +322,18 @@ void ui_tab_main_info_init(uint8_t count) {
     lv_obj_set_style_pad_all(container, 8, 0);
     lv_obj_set_style_pad_row(container, 8, 0);
 
-	ui_create_main_info_cards(count);
+	ui_create_main_info_cards(new_pc_info->count);
+	for (uint8_t i = 0; i < new_pc_info->count; i++) {
+		ui_create_main_info_key_vals(i, new_pc_info->pc_info_entry[i].count);
+	}
 }
 
 
-void ui_tab_cpu_init(const char *cpu_name, uint8_t cores_count) {
-	lv_obj_t *container = tabs[TAB_CPU].container;
+void ui_cpu_init_tab(const cpu_info_t *cpu_info) {
+lv_obj_t *container = tabs[TAB_CPU].container;
 	lv_obj_clean(container);
 	memset(ui_cpu.cpu_cores, 0, sizeof(ui_cpu.cpu_cores));
-	ui_create_cpu_chart(container, cpu_name);
+	ui_create_cpu_chart(container, cpu_info->cpu_name);
 
 	ui_cpu.cores_load_grid  = lv_obj_create(container);
 	lv_obj_set_size(ui_cpu.cores_load_grid, 480, 105);
@@ -315,10 +343,10 @@ void ui_tab_cpu_init(const char *cpu_name, uint8_t cores_count) {
 	lv_obj_set_style_pad_all(ui_cpu.cores_load_grid, 0, 0);
 	lv_obj_set_style_pad_right(ui_cpu.cores_load_grid, 8, 0);
 
-	ui_create_cpu_cores_grid(ui_cpu.cores_load_grid, cores_count);
+	ui_create_cpu_cores_grid(ui_cpu.cores_load_grid, cpu_info->cores_count);
 }
 
-void ui_tab_ram_init(void) {
+void ui_ram_init_tab(void) {
 	lv_obj_t *container = tabs[TAB_RAM].container; 
 	lv_obj_clean(container);
 
@@ -375,61 +403,58 @@ void ui_tab_ram_init(void) {
 	ui_ram.ram_bar = ram_bar;
 }
 
-// Идентификаторы команд для отправки по USB/Serial в py-daemon
-typedef enum {
-    CTRL_CMD_LOCK = 1,
-    CTRL_CMD_LOGOUT,
-    CTRL_CMD_SUSPEND,
-    CTRL_CMD_REBOOT,
-    CTRL_CMD_SHUTDOWN,
-	CTRL_CMD_VOL_DOWN,
-	CTRL_CMD_VOL_UP,
-	CTRL_CMD_VOL_MUTE
-} ctrl_cmd_t;
-
-// Единый обработчик нажатий на кнопки управления
 static void control_btn_cb(lv_event_t * e) {
     ctrl_cmd_t cmd = (ctrl_cmd_t)(intptr_t)lv_event_get_user_data(e);
-    //ESP_LOGI("CTRL", "Нажата кнопка управления, CMD ID: %d", cmd);
+	uint8_t send = 0;
+	uint8_t tag = 0;
     
-    // Здесь потом вызовешь отправку TLV-пакета обратно на ПК (например, send_ctrl_cmd(cmd))
+	switch (cmd) {
+		case CTRL_CMD_VOL_DOWN:
+			send = 1;
+			tag = 1;
+			break;
+		case CTRL_CMD_VOL_UP:
+			send = 2;
+			tag = 1;
+			break;
+		case CTRL_CMD_VOL_MUTE:
+			send = 3;
+			tag = 1;
+			break;
+		default:
+			return;
+	}
+
+	usb_send_packet(tag, &send, sizeof(send));
 }
 
-// Хелпер для создания одной стильной кнопки внутри карточки
 static lv_obj_t * create_ctrl_btn(lv_obj_t *parent, const char *text, lv_color_t accent_col, ctrl_cmd_t cmd) {
     lv_obj_t *btn = lv_obj_create(parent);
     lv_obj_remove_style_all(btn);
     lv_obj_set_height(btn, 46);
-    lv_obj_set_flex_grow(btn, 1); // Кнопки в ряду делят ширину поровну!
+    lv_obj_set_flex_grow(btn, 1);
     lv_obj_set_clickable(btn, true);
 
-    // Обычное состояние: тёмный фон с цветной рамкой
     lv_obj_set_style_bg_color(btn, UI_COL_BG, LV_STATE_DEFAULT);
     lv_obj_set_style_bg_opa(btn, LV_OPA_COVER, LV_STATE_DEFAULT);
     lv_obj_set_style_border_color(btn, accent_col, LV_STATE_DEFAULT);
     lv_obj_set_style_border_width(btn, 2, LV_STATE_DEFAULT);
     lv_obj_set_style_radius(btn, 6, LV_STATE_DEFAULT);
 
-    // Состояние при нажатии: заливается ярким акцентным цветом
     lv_obj_set_style_bg_color(btn, accent_col, LV_STATE_PRESSED);
     lv_obj_set_style_bg_opa(btn, LV_OPA_COVER, LV_STATE_PRESSED);
 
-    // Текст внутри кнопки
     lv_obj_t *lbl = lv_label_create(btn);
     lv_label_set_text(lbl, text);
     lv_obj_set_style_text_font(lbl, &lv_font_montserrat_16, 0);
     lv_obj_set_style_text_color(lbl, accent_col, LV_STATE_DEFAULT);
-    lv_obj_center(lbl);
-
-    // Чтобы при нажатии на кнопку текст становился тёмным (читаемым на жёлтом/красном)
-    // Проще всего сделать через отдельный коллбэк или просто оставить белый UI_COL_TEXT_MAIN:
     lv_obj_set_style_text_color(lbl, UI_COL_TEXT_MAIN, LV_STATE_DEFAULT);
+	lv_obj_center(lbl);
 
     lv_obj_add_event_cb(btn, control_btn_cb, LV_EVENT_CLICKED, (void *)(intptr_t)cmd);
     return btn;
 }
 
-// Хелпер для создания карточки-секции с заголовком
 static lv_obj_t * create_ctrl_card(lv_obj_t *parent, const char *title) {
     lv_obj_t *card = lv_obj_create(parent);
     lv_obj_remove_style_all(card);
@@ -443,27 +468,24 @@ static lv_obj_t * create_ctrl_card(lv_obj_t *parent, const char *title) {
     lv_obj_set_flex_flow(card, LV_FLEX_FLOW_COLUMN);
     lv_obj_set_style_pad_row(card, 8, 0);
 
-    // Заголовок секции
     lv_obj_t *lbl_title = lv_label_create(card);
     lv_label_set_text(lbl_title, title);
     lv_obj_set_style_text_color(lbl_title, UI_COL_TEXT_MUTED, 0);
     lv_obj_set_style_text_font(lbl_title, &lv_font_montserrat_16, 0);
 
-    // Контейнер-ряд для кнопок внутри карточки
     lv_obj_t *btn_row = lv_obj_create(card);
     lv_obj_remove_style_all(btn_row);
     lv_obj_set_size(btn_row, lv_pct(100), LV_SIZE_CONTENT);
     lv_obj_set_flex_flow(btn_row, LV_FLEX_FLOW_ROW);
-    lv_obj_set_style_pad_column(btn_row, 10, 0); // Зазор между кнопками
+    lv_obj_set_style_pad_column(btn_row, 10, 0);
 
-    return btn_row; // Возвращаем именно ряд, чтобы сразу кидать в него кнопки
+    return btn_row;
 }
 
 void ui_tab_control_init(void) {
     lv_obj_t *container = tabs[TAB_CONTROL].container;
     lv_obj_clean(container);
 
-    // Настраиваем саму вкладку под 2 карточки столбиком
     lv_obj_set_flex_flow(container, LV_FLEX_FLOW_COLUMN);
     lv_obj_set_style_pad_all(container, 8, 0);
     lv_obj_set_style_pad_row(container, 10, 0);
@@ -473,34 +495,27 @@ void ui_tab_control_init(void) {
 	create_ctrl_btn(row_volume, "VOL +", UI_COL_ACCENT,      CTRL_CMD_VOL_UP);
 	create_ctrl_btn(row_volume, "MUTE",  UI_COL_WARN_ACCENT, CTRL_CMD_VOL_MUTE);
 
-	// Берём родительскую карточку (у неё FLOW_COLUMN), чтобы шкала легла строкой ниже кнопок
 	lv_obj_t *card_volume = lv_obj_get_parent(row_volume);
-
 	lv_obj_t *vol_bar = lv_bar_create(card_volume);
-	lv_obj_set_size(vol_bar, lv_pct(100), 14); // На всю ширину карточки!
+	lv_obj_set_size(vol_bar, lv_pct(100), 14); 
 	lv_bar_set_range(vol_bar, 0, 100);
 	lv_bar_set_value(vol_bar, 50, LV_ANIM_OFF);
 	lv_obj_set_style_margin_top(vol_bar, 15, 0);
 
-	// Стиль фона шкалы
 	lv_obj_set_style_bg_color(vol_bar, UI_COL_BG, LV_PART_MAIN);
 	lv_obj_set_style_bg_opa(vol_bar, LV_OPA_COVER, LV_PART_MAIN);
 	lv_obj_set_style_border_color(vol_bar, UI_COL_ACCENT, LV_PART_MAIN);
 	lv_obj_set_style_border_width(vol_bar, 1, LV_PART_MAIN);
 	lv_obj_set_style_radius(vol_bar, 4, LV_PART_MAIN);
-
-	// Стиль заполнения шкалы (добавь bg_opa, чтобы заливка точно отобразилась!)
 	lv_obj_set_style_bg_color(vol_bar, UI_COL_ACCENT, LV_PART_INDICATOR);
 	lv_obj_set_style_bg_opa(vol_bar, LV_OPA_COVER, LV_PART_INDICATOR);
 	lv_obj_set_style_radius(vol_bar, 4, LV_PART_INDICATOR);
 
-	// 1. Карточка управления сессией
     lv_obj_t *row_session = create_ctrl_card(container, "SESSION CONTROL");
     create_ctrl_btn(row_session, "LOCK",    UI_COL_ACCENT, CTRL_CMD_LOCK);
     create_ctrl_btn(row_session, "LOGOUT",  UI_COL_ACCENT, CTRL_CMD_LOGOUT);
     create_ctrl_btn(row_session, "SLEEP",   UI_COL_ACCENT, CTRL_CMD_SUSPEND);
 
-    // 2. Карточка управления питанием (с красной опасной кнопкой)
     lv_obj_t *row_power = create_ctrl_card(container, "SYSTEM POWER");
     create_ctrl_btn(row_power, "REBOOT",    UI_COL_ACCENT,      CTRL_CMD_REBOOT);
     create_ctrl_btn(row_power, "SHUTDOWN",  UI_COL_WARN_ACCENT, CTRL_CMD_SHUTDOWN);
@@ -625,6 +640,14 @@ void ui_update_cpu_usage(uint8_t total_usage) {
 	lv_label_set_text_fmt(ui_cpu.cpu_utilization_lbl, "CPU Utilization: %u%%", total_usage);
 }
 
+void ui_update_cpu(const cpu_info_t *cpu_info) {
+	ui_update_cpu_usage(cpu_info->total_usage);
+	
+	for (uint8_t i = 0; i < cpu_info->cores_count; i++) {
+		ui_update_cpu_cores_usage(i, cpu_info->cpu_core[i].usage, cpu_info->cpu_core[i].clock);
+	}
+}
+
 void ui_clean_cpu_cores(void) {
 	if (tabs[TAB_CPU].container) {
 		lv_obj_clean(tabs[TAB_CPU].container);
@@ -662,24 +685,24 @@ void ui_create_ram_chart(lv_obj_t *parent) {
 	lv_obj_set_style_line_dash_gap(ui_ram.ram_chart, 4, LV_PART_MAIN);
 }
 
-void ui_update_ram_stats(uint64_t total, uint64_t free, uint64_t avail, uint8_t usage) {
+void ui_update_ram_stats(const ram_stats_t *ram_stats) {
 	char total_h[STR_LENGTH];
 	char free_h[STR_LENGTH];
 	char avail_h[STR_LENGTH];
 
-	format_bytes(total, total_h, sizeof(total_h));
-	format_bytes(free, free_h, sizeof(free_h));
-	format_bytes(avail, avail_h, sizeof(avail_h));
+	format_bytes(ram_stats->total, total_h, sizeof(total_h));
+	format_bytes(ram_stats->free, free_h, sizeof(free_h));
+	format_bytes(ram_stats->avail, avail_h, sizeof(avail_h));
 
 	lv_label_set_text_fmt(ui_ram.lbl_used, "Total: %s", total_h);
 	lv_label_set_text_fmt(ui_ram.lbl_free, "Free: %s", free_h);
 	lv_label_set_text_fmt(ui_ram.lbl_avail, "Avail: %s", avail_h);
-	lv_label_set_text_fmt(ui_ram.ram_utilization_lbl, "Memory utilization: %u%%", usage);
+	lv_label_set_text_fmt(ui_ram.ram_utilization_lbl, "Memory utilization: %u%%", ram_stats->usage);
 
-	lv_bar_set_value(ui_ram.ram_bar, usage, LV_ANIM_ON);
-	lv_obj_set_style_bg_color(ui_ram.ram_bar, usage > 80 ? UI_COL_WARN_ACCENT : UI_COL_ACCENT, LV_PART_INDICATOR);
+	lv_bar_set_value(ui_ram.ram_bar, ram_stats->usage, LV_ANIM_ON);
+	lv_obj_set_style_bg_color(ui_ram.ram_bar, ram_stats->usage > 80 ? UI_COL_WARN_ACCENT : UI_COL_ACCENT, LV_PART_INDICATOR);
 
-	lv_chart_set_next_value(ui_ram.ram_chart, ui_ram.ram_ser, usage);
+	lv_chart_set_next_value(ui_ram.ram_chart, ui_ram.ram_ser, ram_stats->usage);
 }
 
 
@@ -785,21 +808,46 @@ void ui_create_temperature_values_entries(uint8_t entry, uint8_t count) {
 	}
 }
 
+void ui_temperature_init_tab(const temp_info_t *temp_info) {
+	ui_create_temperature_entries(temp_info->count);
+
+	for (uint8_t i = 0; i < temp_info->count; i++) {
+		ui_create_temperature_values_entries(i, temp_info->temp_sensor[i].count);
+	}
+}
+
 void ui_update_temperature_entry(uint8_t entry, const char *name) {
 	lv_label_set_text(ui_temp.temp_entries[entry].sensor_name, name); 
 }
 
-void ui_update_temperature_entry_values(uint8_t entry, uint8_t val_entry, uint32_t temp_max, uint32_t temp_input, uint8_t temp_value, const char *temp_label) {
+void ui_update_temperature_entry_values(uint8_t entry, uint8_t row, uint32_t temp_max, uint32_t temp_input, uint8_t temp_value, const char *temp_label) {
 	char temp_h[STR_LENGTH];
 	snprintf(temp_h, sizeof(temp_h), "%.1f °C", temp_input / 1000.0F);
 
-	lv_label_set_text(ui_temp.temp_entries[entry].temp_values[val_entry].sensor_name_lbl, temp_label);
-	lv_label_set_text(ui_temp.temp_entries[entry].temp_values[val_entry].temp_value_lbl, temp_h);
-	lv_bar_set_value(ui_temp.temp_entries[entry].temp_values[val_entry].temp_bar, temp_value, LV_ANIM_ON);
-	lv_obj_set_style_bg_color(ui_temp.temp_entries[entry].temp_values[val_entry].temp_bar, temp_value > 80 ? UI_COL_WARN_ACCENT : UI_COL_ACCENT, LV_PART_INDICATOR);
+	lv_label_set_text(ui_temp.temp_entries[entry].temp_values[row].sensor_name_lbl, temp_label);
+	lv_label_set_text(ui_temp.temp_entries[entry].temp_values[row].temp_value_lbl, temp_h);
+	lv_bar_set_value(ui_temp.temp_entries[entry].temp_values[row].temp_bar, temp_value, LV_ANIM_ON);
+	lv_obj_set_style_bg_color(ui_temp.temp_entries[entry].temp_values[row].temp_bar, temp_value > 80 ? UI_COL_WARN_ACCENT : UI_COL_ACCENT, LV_PART_INDICATOR);
+}
+
+void ui_update_temperature(const temp_info_t *temp_info) {
+	for (uint8_t i = 0; i < temp_info->count; i++) {
+		ui_update_temperature_entry(i, temp_info->temp_sensor[i].sensor_name);
+		for (uint8_t j = 0; j < temp_info->temp_sensor[i].count; j++) {
+			ui_update_temperature_entry_values(i, j, 
+					temp_info->temp_sensor[i].sensor_values[j].temp_max,
+					temp_info->temp_sensor[i].sensor_values[j].temp_input,
+					temp_info->temp_sensor[i].sensor_values[j].temp_value,
+					temp_info->temp_sensor[i].sensor_values[j].temp_label
+			);
+		}
+	}
 }
 
 
+void ui_disks_init_tab(const disk_info_t *disk_info) {
+	ui_create_disks_entries(disk_info->count);
+}
 
 void ui_create_disks_entries(uint8_t disks_count) {
 	lv_obj_t *container = tabs[TAB_DISKS].container;
@@ -887,8 +935,6 @@ void ui_create_disks_entries(uint8_t disks_count) {
 		ui_disk.disks[i].disk_mnt_lbl = disk_mnt_lbl;
 		ui_disk.disks[i].disk_usage_lbl_perc = disk_usage_lbl_perc;
 		ui_disk.disks[i].disk_usage_bar = disk_usage_bar;
-
-
 	}
 }
 
@@ -927,9 +973,28 @@ void ui_update_disk_entry(uint8_t entry, const char *name, const char *label, co
 	lv_obj_set_style_bg_color(ui_disk.disks[entry].disk_usage_bar, usage > 80 ? UI_COL_WARN_ACCENT : UI_COL_ACCENT, LV_PART_INDICATOR);
 }
 
+void ui_update_disk(disk_info_t *disk_info) {
+	for (uint8_t i = 0; i < disk_info->count; i++) {
+		ui_update_disk_entry(i,
+				disk_info->items[i].dev_name,
+				disk_info->items[i].label,
+				disk_info->items[i].mnt,
+				disk_info->items[i].total,
+				disk_info->items[i].avail,
+				disk_info->items[i].used,
+				disk_info->items[i].usage,
+				disk_info->items[i].is_rota_flag,
+				disk_info->items[i].is_hotplug_flag
+		);
+	}
+}
 
 
-void ui_create_networks_entries(uint8_t count) {
+void ui_networks_init_tab(const net_info_t *net_info) {
+	ui_create_networks_entries(net_info->count);
+}
+
+void ui_create_networks_entries(uint8_t net_devices_count) {
 	lv_obj_t *container = tabs[TAB_NETWORK].container;
 	lv_obj_clean(container);
 	memset(ui_network.entries, 0, sizeof(ui_network.entries));
@@ -948,7 +1013,7 @@ void ui_create_networks_entries(uint8_t count) {
 	lv_obj_set_scroll_dir(container, LV_DIR_VER);
 	lv_obj_set_scrollbar_mode(container, LV_SCROLLBAR_MODE_AUTO);
 
-	for (uint8_t i = 0; i < count; i++) {
+	for (uint8_t i = 0; i < net_devices_count; i++) {
 		int x = gap_x;
 		int y = gap_y + i * (row_h + gap_y);
 
@@ -1055,4 +1120,20 @@ void ui_update_network_entry(uint8_t entry, bool state, uint8_t type, const char
 	lv_label_set_text_fmt(ui_network.entries[entry].ip_lbl, "IP: %s", ip_str);
 	lv_label_set_text_fmt(ui_network.entries[entry].mac_lbl, "MAC: %s", mac_str);
 	lv_label_set_text_fmt(ui_network.entries[entry].stat_lbl, "RX: %s  TX: %s", rx_h, tx_h);
+}
+
+void ui_update_network(const net_info_t *net_info) {
+	for (uint8_t i = 0; i < net_info->count; i++) {
+		ui_update_network_entry(i,
+				net_info->net_dev[i].state,
+				net_info->net_dev[i].type,
+				net_info->net_dev[i].ifname,
+				net_info->net_dev[i].mac,
+				net_info->net_dev[i].ipv4,
+				net_info->net_dev[i].rx,
+				net_info->net_dev[i].tx,
+				net_info->net_dev[i].ssid,
+				net_info->net_dev[i].signal
+		);
+	}
 }

@@ -1,6 +1,9 @@
 #ifndef GLOBULE_H_
 #define GLOBULE_H_
 
+#include <stdint.h>
+#include <stddef.h>
+
 #define UART_PORT_NUM    UART_NUM_0
 #define UART_BAUD_RATE   115200
 #define BUF_SIZE         1024
@@ -30,16 +33,136 @@
 #define MAX_NETWORK_DEV  8
 #define MAX_RAM_MODULES  24
 
-#define TLV_SYNC1           0x55
-#define TLV_SYNC2           0xAA
-#define TLV_MIN_BYTES       6
-#define TLV_PCINFO_TAG      0x01
-#define TLV_CPUINFO_TAG     0x02
-#define TLV_RAM_STATS_TAG   0x03
-#define TLV_TEMP_INFO_TAG   0x04
-#define TLV_DISKS_INFO_TAG  0x05
-#define TLV_NET_INFO_TAG    0x06
-#define TLV_RAM_INFO_TAG    0x07
+typedef enum {
+    TLV_SYNC1     = 0x55,
+    TLV_SYNC2     = 0xAA,
+    TLV_MIN_BYTES = 6
+} tlv_packet_sync_t;
+
+typedef enum {
+    PCINFO_TAG       = 0x01,
+    CPUINFO_TAG      = 0x02,
+    RAM_STATS_TAG    = 0x03,
+    TEMPERATURE_TAG  = 0x04,
+    DISKS_TAG        = 0x05,
+    NETWORK_TAG      = 0x06,
+    RAMDMI_TAG       = 0x07
+} tlv_tags_t;
+
+// Идентификаторы команд для отправки по USB/Serial в py-daemon
+typedef enum {
+    CTRL_CMD_LOCK      = 0x01,
+    CTRL_CMD_LOGOUT    = 0x02,
+    CTRL_CMD_SUSPEND   = 0x03,
+    CTRL_CMD_REBOOT    = 0x04,
+    CTRL_CMD_SHUTDOWN  = 0x05,
+	CTRL_CMD_VOL_DOWN  = 0x06,
+	CTRL_CMD_VOL_UP    = 0x07,
+	CTRL_CMD_VOL_MUTE  = 0x08
+} ctrl_cmd_t;
+
+typedef struct {
+	char key[STR_LENGTH];
+	char val[STR_LENGTH];
+} pc_info_key_val_entry_t;
+
+typedef struct {
+	pc_info_key_val_entry_t pc_info_key_val_entries[10];
+	char info_title[STR_LENGTH];
+	uint8_t count;
+} pc_info_entry_t;
+
+typedef struct {
+	pc_info_entry_t pc_info_entry[10];
+	uint8_t count;
+} new_pc_info_t;
+
+typedef struct {
+	uint8_t usage;
+	uint16_t clock;
+} cpu_core_entry_t;
+
+typedef struct {
+	char cpu_name[STR_LENGTH];
+	uint8_t total_usage;
+	uint8_t cores_count;
+	cpu_core_entry_t cpu_core[MAX_CPU_CORES];
+} cpu_info_t;
+
+typedef struct {
+	uint64_t total;
+	uint64_t free;
+	uint64_t avail;
+	uint64_t used;
+	uint8_t usage;
+} ram_stats_t;
+
+typedef struct {
+	char size[STR_LENGTH];
+	char manufacturer[STR_LENGTH];
+	char part_number[STR_LENGTH];
+	char speed[STR_LENGTH];
+	char type[STR_LENGTH];	
+} ram_entry_t;
+
+typedef struct {
+	ram_entry_t ram_module[MAX_RAM_MODULES];
+	uint8_t count;
+} ram_info_t;
+
+typedef struct {
+	char temp_label[STR_LENGTH];
+	uint32_t temp_input;
+	uint32_t temp_max;
+	uint8_t temp_value;
+} temp_sensor_values_entry_t;
+
+typedef struct {
+	char sensor_name[STR_LENGTH];
+	temp_sensor_values_entry_t sensor_values[MAX_TEMP_SENSORS];
+	uint8_t count;
+} temp_sensor_entry_t;
+
+typedef struct {
+	temp_sensor_entry_t temp_sensor[MAX_TEMP_SENSORS];
+	uint8_t count;
+} temp_info_t;
+
+typedef struct {
+	uint8_t flags;
+	bool is_rota_flag;
+	bool is_hotplug_flag;
+	char dev_name[STR_LENGTH];
+	char mnt[STR_LENGTH];
+	char label[STR_LENGTH];
+	uint64_t total;
+	uint64_t used;
+	uint64_t avail;
+	uint8_t usage;
+} disk_entry_t;
+
+typedef struct {
+	disk_entry_t items[MAX_DISKS];
+	uint8_t count;
+} disk_info_t;
+
+typedef struct {
+	bool state;
+	uint8_t type;
+	char ifname[STR_LENGTH];
+	uint8_t mac[6];
+	uint8_t ipv4[4];
+	uint64_t rx;
+	uint64_t tx;
+	char ssid[STR_LENGTH];
+	uint8_t signal; // Протокол не отсылает отрицательных чисел, минус просто срезается еще в начале
+} net_entry_t;
+
+typedef struct {
+	net_entry_t net_dev[MAX_NETWORK_DEV];
+	uint8_t count;
+} net_info_t;
+
 
 #define IS_ROTA         0
 #define IS_HOTPLUG      1
