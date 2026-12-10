@@ -77,6 +77,11 @@ LV_IMAGE_DECLARE(wifi64_50);
 LV_IMAGE_DECLARE(wifi64_80);
 LV_IMAGE_DECLARE(wifi64_100);
 
+typedef enum {
+	UI_ALERT_INFO,
+	UI_ALERT_DANGER
+} ui_alert_type_t;
+
 typedef struct {
 	const char *text;
 	int32_t w;
@@ -195,6 +200,7 @@ typedef struct {
 // ==========================================
 // Общий UI, шапка, вкладки и статус связи
 // ==========================================
+extern void ui_create_alert(lv_obj_t *parent, int16_t w, int16_t h, const char *title, const char *text, ui_alert_type_t type);
 extern void ui_create_header(lv_obj_t *parent);
 extern void ui_tabs_init(lv_obj_t *parent);
 extern void ui_tab_control_init(void);

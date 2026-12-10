@@ -30,6 +30,69 @@ static ui_temp_t ui_temp;
 static ui_disk_t ui_disk;
 static ui_network_t ui_network;
 
+static void close_alert_cb(lv_event_t * e) {
+    lv_obj_t * alert = (lv_obj_t *)lv_event_get_user_data(e);
+    if (alert != NULL) {
+        lv_obj_delete(alert); // В LVGL v8 используй lv_obj_del(alert);
+    }
+}
+
+void ui_create_alert(lv_obj_t *parent, int16_t w, int16_t h, const char *title, const char *text, ui_alert_type_t type) {
+	lv_obj_t *alert = lv_obj_create(parent);
+	lv_obj_set_style_pad_all(alert, 0, 0);
+	lv_obj_set_style_bg_color(alert, UI_COL_CARD_BG, 0);
+	lv_obj_set_style_border_width(alert, 2, 0);
+	lv_obj_set_style_radius(alert, 5, 0);
+	lv_obj_set_scrollbar_mode(alert, LV_SCROLLBAR_MODE_OFF);
+	lv_obj_set_scrollable(alert, false);
+	lv_obj_set_size(alert, w, h);
+	lv_obj_center(alert);
+
+	lv_obj_t *alert_title = lv_obj_create(alert);
+	lv_obj_set_style_pad_all(alert_title, 0, 0);
+	lv_obj_set_style_radius(alert_title, 0, 0);
+	lv_obj_set_scrollbar_mode(alert_title, LV_SCROLLBAR_MODE_OFF);
+	lv_obj_set_scrollable(alert_title, false);
+	lv_obj_set_size(alert_title, w, 40);
+	lv_obj_align(alert_title, LV_ALIGN_TOP_LEFT, 0, 0);
+
+	lv_obj_t *alert_title_lbl = lv_label_create(alert_title);
+	lv_label_set_text(alert_title_lbl, title ? title : "");
+	lv_obj_set_style_text_color(alert_title_lbl, UI_COL_TEXT_DARK, 0);
+	lv_obj_set_style_text_font(alert_title_lbl, &lv_font_montserrat_16, 0);
+	lv_obj_align(alert_title_lbl, LV_ALIGN_LEFT_MID, 10, 0);
+
+	lv_obj_t *alert_text_lbl = lv_label_create(alert);
+	lv_label_set_long_mode(alert_text_lbl, LV_LABEL_LONG_WRAP);
+	lv_obj_set_width(alert_text_lbl, w - 24);
+	lv_label_set_text(alert_text_lbl, text ? text : "");
+	lv_obj_set_style_text_color(alert_text_lbl, UI_COL_TEXT_MAIN, 0);
+	lv_obj_set_style_text_font(alert_text_lbl, &lv_font_montserrat_16, 0);
+	lv_obj_align(alert_text_lbl, LV_ALIGN_TOP_LEFT, 12, 52);
+
+	lv_obj_t *close_btn = lv_button_create(alert);
+	lv_obj_align(close_btn, LV_ALIGN_BOTTOM_RIGHT, -10, -10);
+	lv_obj_set_style_radius(close_btn, 5, 0);
+	lv_obj_set_style_bg_color(close_btn, UI_COL_CARD_BG, LV_STATE_DEFAULT);
+	lv_obj_set_style_bg_opa(close_btn, LV_OPA_COVER, LV_STATE_DEFAULT);
+	lv_obj_set_style_border_width(close_btn, 2, 0);
+	lv_obj_set_style_bg_opa(close_btn, LV_OPA_COVER, LV_STATE_PRESSED);
+	lv_obj_add_event_cb(close_btn, close_alert_cb, LV_EVENT_CLICKED, alert);
+
+	lv_obj_t *close_lbl = lv_label_create(close_btn);
+	lv_label_set_text(close_lbl, "CLOSE");
+	lv_obj_set_style_text_font(close_lbl, &lv_font_montserrat_18, 0);
+	lv_obj_center(close_lbl);
+
+	lv_color_t accent = (type == UI_ALERT_DANGER) ? UI_COL_WARN_ACCENT : UI_COL_ACCENT;
+
+	lv_obj_set_style_border_color(alert, accent, 0);
+	lv_obj_set_style_bg_color(alert_title, accent, 0);
+	lv_obj_set_style_border_color(alert_title, accent, 0);
+	lv_obj_set_style_border_color(close_btn, accent, LV_STATE_DEFAULT);
+	lv_obj_set_style_text_color(close_lbl, accent, 0);
+}
+
 void ui_create_offline_tabs_content(void) {
 	for (uint8_t i = 0; i < TABS_COUNT; i++) {
 		lv_obj_t *container = tabs[i].container;
