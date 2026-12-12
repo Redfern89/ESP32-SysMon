@@ -51,14 +51,15 @@
 #endif
 
 #define TABS_SKEW_PX  25
-#define TAB_MAIN_INFO 0
-#define TAB_CPU       1
-#define TAB_RAM       2
-#define TAB_SENSORS   3
-#define TAB_DISKS     4
-#define TAB_NETWORK   5
-#define TAB_CONTROL   6
-#define DEFAULT_TAB   TAB_MAIN_INFO
+#define TAB_MAIN      0
+#define TAB_SYS_INFO  1
+#define TAB_CPU       2
+#define TAB_RAM       3
+#define TAB_SENSORS   4
+#define TAB_DISKS     5
+#define TAB_NETWORK   6
+#define TAB_CONTROL   7
+#define DEFAULT_TAB   TAB_SYS_INFO
 
 LV_IMAGE_DECLARE(cpu64);
 LV_IMAGE_DECLARE(chip64);
@@ -93,10 +94,12 @@ typedef struct {
 } tab_btn_t;
 
 typedef struct {
+	lv_obj_t *header_obj;
 	lv_obj_t *header_lbl;
 	lv_obj_t *status_lbl;
 	lv_obj_t *status_dot;
 	lv_obj_t *tabs_tileview;
+	lv_obj_t *alert;
 	tab_btn_t tabs[10];
 } ui_global_t;
 
@@ -201,6 +204,7 @@ typedef struct {
 // Общий UI, шапка, вкладки и статус связи
 // ==========================================
 extern void ui_create_alert(lv_obj_t *parent, int16_t w, int16_t h, const char *title, const char *text, ui_alert_type_t type);
+extern void ui_delete_alert(void);
 extern void ui_create_header(lv_obj_t *parent);
 extern void ui_tabs_init(lv_obj_t *parent);
 extern void ui_tab_control_init(void);
@@ -211,14 +215,14 @@ extern void ui_set_offline(void);
 extern void ui_set_online(const char *port);
 
 // ==========================================
-// Основная информация (Main Info / PC Info)
+// Основная информация (Ssytem Info / PC Info)
 // ==========================================
-extern void ui_main_info_init_tab(const new_pc_info_t *new_pc_info);
-extern void ui_create_main_info_cards(uint8_t count);
-extern void ui_create_main_info_key_vals(uint8_t entry, uint8_t count);
-extern void ui_update_main_info_tile(uint8_t entry, const char *title);
-extern void ui_update_main_info_key_val(uint8_t entry, uint8_t row, const char *key, const char *val);
-extern void ui_update_pc_info(const new_pc_info_t *pc_info);
+extern void ui_sysinfo_init_tab(const new_pc_info_t *new_pc_info);
+extern void ui_create_sysinfo_cards(uint8_t count);
+extern void ui_create_sysinfo_key_vals(uint8_t entry, uint8_t count);
+extern void ui_update_sysinfo_tile(uint8_t entry, const char *title);
+extern void ui_update_sysinfo_key_val(uint8_t entry, uint8_t row, const char *key, const char *val);
+extern void ui_update_sysinfo(const new_pc_info_t *pc_info);
 
 // ==========================================
 // Процессор (CPU)
@@ -261,7 +265,7 @@ extern void ui_update_disk(disk_info_t *disk_info);
 // ==========================================
 extern void ui_networks_init_tab(const net_info_t *net_info);
 extern void ui_create_networks_entries(uint8_t net_devices_count);
-extern void ui_update_network_entry(uint8_t entry, bool state, uint8_t type, const char *ifname, const uint8_t mac[6], const uint8_t ipv4[4], uint64_t rx, uint64_t tx, const char *ssid, uint8_t signal);
+extern void ui_update_network_entry(uint8_t entry, bool state, net_dev_type_t type, const char *ifname, const uint8_t mac[6], const uint8_t ipv4[4], uint64_t rx, uint64_t tx, const char *ssid, int8_t signal);
 extern void ui_update_network(const net_info_t *net_info);
 
 #endif /* UI_H_ */

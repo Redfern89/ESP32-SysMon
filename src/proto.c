@@ -83,7 +83,7 @@ bool parse_tlv(uint8_t *buf, size_t *pos, tlv_packet_t *data) {
 	return false;
 }
 
-void tlv_next(uint8_t *buf, size_t *pos, const tlv_packet_t *data) {
+bool tlv_next(uint8_t *buf, size_t *pos, const tlv_packet_t *data) {
 	size_t packet_size = TLV_MIN_BYTES + data->len;
 	if (*pos >= packet_size) {
 		size_t remaining = *pos - packet_size;
@@ -91,7 +91,11 @@ void tlv_next(uint8_t *buf, size_t *pos, const tlv_packet_t *data) {
 			memmove(buf, buf + packet_size, remaining);
 		}
 		*pos = remaining;
+
+		return true;
 	}
+
+	return false;
 }
 
 bool tlv_read_bool_entry(const tlv_packet_t *pkt, size_t *offset, bool *out) {
@@ -99,6 +103,57 @@ bool tlv_read_bool_entry(const tlv_packet_t *pkt, size_t *offset, bool *out) {
 	
 	*out = (bool)pkt->val[*offset];
 	*offset += 1;
+
+	return true;
+}
+
+bool tlv_read_i8_entry(const tlv_packet_t *pkt, size_t *offset, int8_t *out) {
+	if (*offset + 1 > pkt->len) return false;
+	
+	*out = (int8_t)pkt->val[*offset];
+	*offset += 1;
+
+	return true;
+}
+
+bool tlv_read_i16_entry(const tlv_packet_t *pkt, size_t *offset, int16_t *out) {
+	if (*offset + 2 > pkt->len) return false;
+	
+	const uint8_t *p = &pkt->val[*offset];
+	*offset += 2;
+
+	*out = ((int16_t)p[0] << 8U) | (int16_t)p[1];
+	return true;
+}
+
+bool tlv_read_i32_entry(const tlv_packet_t *pkt, size_t *offset, int32_t *out) {
+	if (*offset + 4 > pkt->len) return false;
+   
+	const uint8_t *p = &pkt->val[*offset];
+	*offset += 4;
+
+	*out = ((int32_t)p[0] << 24UL) |
+		   ((int32_t)p[1] << 16UL) |
+		   ((int32_t)p[2] << 8UL)  |
+		   (int32_t)p[3];
+
+	return true;
+}
+
+bool tlv_read_i64_entry(const tlv_packet_t *pkt, size_t *offset, int64_t *out) {
+	if (*offset + 8 > pkt->len) return false;
+   
+	const uint8_t *p = &pkt->val[*offset];
+	*offset += 8;
+
+	*out = ((int64_t)p[0] << 56ULL) |
+		   ((int64_t)p[1] << 48ULL) |
+		   ((int64_t)p[2] << 40ULL) |
+		   ((int64_t)p[3] << 32ULL) |
+		   ((int64_t)p[4] << 24ULL) |
+		   ((int64_t)p[5] << 16ULL) |
+		   ((int64_t)p[6] << 8ULL)  |
+		   (int64_t)p[7];
 
 	return true;
 }
@@ -161,9 +216,7 @@ bool tlv_copy_str_entry(const tlv_packet_t *pkt, size_t *offset, char *dst, size
 	uint16_t str_len = ((uint16_t)pkt->val[*offset] << 8) | pkt->val[*offset + 1];
 	*offset += 2;
 
-	if (*offset + str_len > pkt->len) {
-		return false;
-	}
+	if (*offset + str_len > pkt->len) return false;
 
 	size_t copy_len = (str_len < dst_size - 1) ? str_len : (dst_size - 1);
 	memcpy(dst, &pkt->val[*offset], copy_len);
@@ -191,10 +244,18 @@ bool tlv_copy_ip_entry(const tlv_packet_t *pkt, size_t *offset, uint8_t ip[4]) {
 	return true;
 }
 
+bool parse_timestamp(const tlv_packet_t *pkt, time_info_t *data) {
+	size_t offset = 0;
+	if (pkt->tag != TIMESYNC_TAG) return false;
+
+	if (!tlv_read_i64_entry(pkt, &offset, &data->timestamp)) return false;
+
+	return true;
+}
+
 bool parse_pc_info2(const tlv_packet_t *pkt, new_pc_info_t *data) {
 	size_t offset = 0;
 	if (pkt->tag != PCINFO_TAG) return false;
-	//if (pkt->tag != TLV_PCINFO_TAG) return false;
 
 	if (!tlv_read_u8_entry(pkt, &offset, &data->count)) return false;
 
@@ -351,16 +412,19 @@ bool parse_net_info(const tlv_packet_t *pkt, net_info_t *data) {
 
 	while (offset + 32 <= pkt->len && count < MAX_NETWORK_DEV) {
 		net_entry_t *net_entry = &data->net_dev[count];
+		uint8_t net_dev_type = 0;
 
 		if (!tlv_read_bool_entry(pkt, &offset, &net_entry->state)) return false;
-		if (!tlv_read_u8_entry(pkt, &offset, &net_entry->type)) return false;
+		if (!tlv_read_u8_entry(pkt, &offset, &net_dev_type)) return false;
 		if (!tlv_copy_str_entry(pkt, &offset, net_entry->ifname, sizeof(net_entry->ifname))) return false;
 		if (!tlv_copy_mac_entry(pkt, &offset, net_entry->mac)) return false;
 		if (!tlv_copy_ip_entry(pkt, &offset, net_entry->ipv4)) return false;
 		if (!tlv_read_u64_entry(pkt, &offset, &net_entry->rx)) return false;
 		if (!tlv_read_u64_entry(pkt, &offset, &net_entry->tx)) return false;
-		if (!tlv_copy_str_entry(pkt, &offset, net_entry->ssid, sizeof(net_entry->ssid))) return false;
-		if (!tlv_read_u8_entry(pkt, &offset, &net_entry->signal)) return false;
+		if (!tlv_copy_str_entry(pkt, &offset, net_entry->wifi_info.ssid, sizeof(net_entry->wifi_info.ssid))) return false;
+		if (!tlv_read_i8_entry(pkt, &offset, &net_entry->wifi_info.signal)) return false;
+
+		net_entry->type = (net_dev_type_t)net_dev_type;
 
 		count++;
 	}

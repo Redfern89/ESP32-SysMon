@@ -57,7 +57,8 @@ typedef enum {
     TEMPERATURE_TAG  = 0x04,
     DISKS_TAG        = 0x05,
     NETWORK_TAG      = 0x06,
-    RAMDMI_TAG       = 0x07
+    RAMDMI_TAG       = 0x07,
+	TIMESYNC_TAG     = 0x08
 } tlv_tags_t;
 
 // Идентификаторы команд для отправки по USB/Serial в py-daemon
@@ -72,6 +73,10 @@ typedef enum {
 	CTRL_CMD_VOL_UP    = 0x07,
 	CTRL_CMD_VOL_MUTE  = 0x08
 } ctrl_cmd_t;
+
+typedef struct {
+	int64_t timestamp;
+} time_info_t;
 
 typedef struct {
 	ctrl_cmd_t cmd;
@@ -164,16 +169,28 @@ typedef struct {
 	uint8_t count;
 } disk_info_t;
 
+
+typedef enum {
+	NET_DEV_TYPE_ETH = 0,
+	NET_DEV_TYPE_TUN = 1,
+	NET_DEV_TYPE_TAP = 2,
+	NET_DEV_TYPE_WIFI = 3
+} net_dev_type_t;
+
+typedef struct {
+	char ssid[STR_LENGTH];
+	int8_t signal;
+} wifi_info_t;
+
 typedef struct {
 	bool state;
-	uint8_t type;
+	net_dev_type_t type;
 	char ifname[STR_LENGTH];
 	uint8_t mac[6];
 	uint8_t ipv4[4];
 	uint64_t rx;
 	uint64_t tx;
-	char ssid[STR_LENGTH];
-	uint8_t signal; // Протокол не отсылает отрицательных чисел, минус просто срезается еще в начале
+	wifi_info_t wifi_info;
 } net_entry_t;
 
 typedef struct {
@@ -184,10 +201,5 @@ typedef struct {
 
 #define IS_ROTA         0
 #define IS_HOTPLUG      1
-
-#define NET_DEV_TYPE_ETH  0
-#define NET_DEV_TYPE_TUN  1
-#define NET_DEV_TYPE_TAP  2
-#define NET_DEV_TYPE_WIFI 3
 
 #endif /* GLOBULE_H_ */

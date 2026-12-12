@@ -123,6 +123,7 @@ class SysMonDaemon:
         if slow_send:
             self.last_slow_time = now
             memory = SysInfo.get_mem() or {"total": 0}
+            timestamp = Packer.pack_time_stamp(int(time.time()))
             route_info = SysInfo.get_route_info()
             local_ip = "127.0.0.1 (lo)"
             if route_info:
@@ -156,6 +157,7 @@ class SysMonDaemon:
                     "load avg": SysInfo.load_avg(),
                 }),
             ]
+            packet.extend(timestamp)
             packet.extend(Packer.pack_computer_info2(cards))
         return bytes(packet)
 

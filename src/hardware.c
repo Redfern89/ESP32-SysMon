@@ -18,7 +18,6 @@ void init_usb_serial(void) {
 	};
 	ESP_ERROR_CHECK(usb_serial_jtag_driver_install(&usb_config));
 	
-	// Переключаем консоль на драйвер, чтобы ESP_LOGI продолжал работать
 	usb_serial_jtag_vfs_use_driver();
 }
 
@@ -30,7 +29,6 @@ lv_disp_t *init_display(void) {
 	ESP_ERROR_CHECK(gpio_config(&bk_gpio_config));
 	gpio_set_level(PIN_NUM_BK_LIGHT, 1);
 
-	// 2. Инициализация SPI (увеличили max_transfer_sz на * 3 для RGB666!)
 	spi_bus_config_t buscfg = {
 		.sclk_io_num = PIN_NUM_SCLK,
 		.mosi_io_num = PIN_NUM_MOSI,
@@ -53,7 +51,6 @@ lv_disp_t *init_display(void) {
 	};
 	ESP_ERROR_CHECK(esp_lcd_new_panel_io_spi((esp_lcd_spi_bus_handle_t)LCD_HOST, &io_config, &io_handle));
 
-	// 3. Драйвер ILI9488 (без ручного swap_xy, этим займется LVGL)
 	esp_lcd_panel_handle_t panel_handle = NULL;
 	esp_lcd_panel_dev_config_t panel_config = {
 		.reset_gpio_num = PIN_NUM_RST,
@@ -65,7 +62,6 @@ lv_disp_t *init_display(void) {
 	ESP_ERROR_CHECK(esp_lcd_panel_init(panel_handle));
 	ESP_ERROR_CHECK(esp_lcd_panel_disp_on_off(panel_handle, true));
 
-	// 4. Инициализация LVGL с правильным альбомным поворотом 480x320
 	const lvgl_port_cfg_t lvgl_cfg = ESP_LVGL_PORT_INIT_CONFIG();
 	ESP_ERROR_CHECK(lvgl_port_init(&lvgl_cfg));
 
@@ -95,18 +91,15 @@ void xpt2046_touch_init(lv_display_t *disp) {
     esp_lcd_panel_io_handle_t tp_io_handle = NULL;
     esp_lcd_panel_io_spi_config_t tp_io_config = ESP_LCD_TOUCH_IO_SPI_XPT2046_CONFIG(TOUCH_CS_PIN);
 
-	tp_io_config.pclk_hz = 1 * 1000 * 1000;
-    
-    // Подключаем XPT2046 к уже инициализированной шине SPI2_HOST
+	tp_io_config.pclk_hz = 1000000;
     ESP_ERROR_CHECK(esp_lcd_new_panel_io_spi((esp_lcd_spi_bus_handle_t)SPI2_HOST, &tp_io_config, &tp_io_handle));
 
     esp_lcd_touch_config_t tp_cfg = {
-        .x_max = 320, // Физическое разрешение матрицы ILI9488 (до поворота)
+        .x_max = 320,
         .y_max = 480,
         .rst_gpio_num = GPIO_NUM_NC,
         .int_gpio_num = TOUCH_IRQ_PIN,
         .flags = {
-            // Настрой под ориентацию своего экрана, чтобы координаты тача совпали с картинкой!
             .swap_xy = 1,
             .mirror_x = 1,
             .mirror_y = 1,
@@ -116,11 +109,27 @@ void xpt2046_touch_init(lv_display_t *disp) {
     esp_lcd_touch_handle_t tp = NULL;
     ESP_ERROR_CHECK(esp_lcd_touch_new_spi_xpt2046(tp_io_handle, &tp_cfg, &tp));
 
-    // Регистрируем тачскрин в esp_lvgl_port — после этого кнопки < и > начнут нажиматься сами!
     const lvgl_port_touch_cfg_t touch_cfg = {
         .disp = disp,
         .handle = tp,
     };
     lvgl_port_add_touch(&touch_cfg);
+}
 
+void set_esp32_rtc_time(time_t unix_ts) {
+	struct timeval tv = {
+		.tv_sec = unix_ts,
+		.tv_usec = 0
+	};
+	settimeofday(&tv, NULL);
+}
+
+void get_esp32_rtx_time(char *buf, const char *fmt, size_t len) {
+	time_t now;
+	struct tm timeinfo;
+	
+	time(&now);
+	localtime_r(&now, &timeinfo);
+
+	strftime(buf, len, fmt, &timeinfo);
 }

@@ -264,7 +264,6 @@ class SysInfo:
 				temp_name = cls._read_file(os.path.join(hwmon_path, 'name')).upper()
 				values = []
 
-				# Ищем только файлы с реальными показаниями температуры
 				for input_path in sorted(glob.glob(os.path.join(hwmon_path, 'temp*_input'))):
 					match = re.match(r'^temp(\d+)_input$', os.path.basename(input_path))
 					if not match:
@@ -275,7 +274,6 @@ class SysInfo:
 					if temp_input is None:
 						continue
 
-					# Точечно подтягиваем label и max именно для этого индекса
 					temp_label = cls._read_file(os.path.join(hwmon_path, f'temp{idx}_label'))
 					temp_max = cls._read_file(os.path.join(hwmon_path, f'temp{idx}_max'))
 
@@ -294,7 +292,6 @@ class SysInfo:
 						'label': temp_label
 					})
 
-				# Добавляем устройство, только если у него вообще есть датчики температуры
 				if values:
 					result.append({
 						'name': temp_name,
@@ -395,8 +392,12 @@ class SysInfo:
 				ssid = raw_ssid.encode('latin-1').decode('unicode_escape').encode('latin-1').decode('utf-8')
 				ssid = translit(ssid, "ru", reversed=True)
 			if line_clean.startswith("signal:"):
-				signal = str(line_clean[8:])
-				signal = re.findall(r'^-(\d+) dBm$', signal, re.DOTALL)[0]
+				signal_raw = str(line_clean[8:])
+				signal = re.findall(r'^(-\d+) dBm$', signal_raw, re.DOTALL)
+				if signal:
+					signal = signal[0]
+				else:
+					signal = 0
 
 		if not ssid and not signal:
 			return None

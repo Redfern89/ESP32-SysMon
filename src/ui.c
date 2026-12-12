@@ -12,13 +12,14 @@
 #include "ui.h"
 
 static tab_btn_t tabs[] = {
-	{ .text = "MAIN INFO",     .w = 140,  .h = 35, .active = false },
-	{ .text = "CPU",           .w = 90,   .h = 35, .active = true  },
-	{ .text = "RAM",           .w = 90,   .h = 35, .active = false },
-	{ .text = "TEMPERATURE",   .w = 175,  .h = 35, .active = false },
-	{ .text = "DISKS",         .w = 100,  .h = 35, .active = false },
-	{ .text = "NETWORK",       .w = 140,  .h = 35, .active = false },
-	{ .text = "CONTROL",       .w = 140,  .h = 35, .active = false }
+	{ .text = "MAIN",            .w = 100,  .h = 35, .active = true  },
+	{ .text = "SYSTEM INFO",     .w = 160,  .h = 35, .active = false },
+	{ .text = "CPU",             .w = 90,   .h = 35, .active = false },
+	{ .text = "RAM",             .w = 90,   .h = 35, .active = false },
+	{ .text = "TEMPERATURE",     .w = 175,  .h = 35, .active = false },
+	{ .text = "DISKS",           .w = 100,  .h = 35, .active = false },
+	{ .text = "NETWORK",         .w = 140,  .h = 35, .active = false },
+	{ .text = "CONTROL",         .w = 140,  .h = 35, .active = false }
 };
 #define TABS_COUNT (sizeof(tabs) / sizeof(tabs[0]))
 
@@ -33,7 +34,7 @@ static ui_network_t ui_network;
 static void close_alert_cb(lv_event_t * e) {
     lv_obj_t * alert = (lv_obj_t *)lv_event_get_user_data(e);
     if (alert != NULL) {
-        lv_obj_delete(alert); // В LVGL v8 используй lv_obj_del(alert);
+        lv_obj_delete(alert);
     }
 }
 
@@ -91,6 +92,15 @@ void ui_create_alert(lv_obj_t *parent, int16_t w, int16_t h, const char *title, 
 	lv_obj_set_style_border_color(alert_title, accent, 0);
 	lv_obj_set_style_border_color(close_btn, accent, LV_STATE_DEFAULT);
 	lv_obj_set_style_text_color(close_lbl, accent, 0);
+
+	ui_global.alert = alert;
+}
+
+void ui_delete_alert(void) {
+	if (ui_global.alert != NULL) {
+		lv_obj_delete(ui_global.alert);
+		ui_global.alert = NULL;
+	}
 }
 
 void ui_create_offline_tabs_content(void) {
@@ -123,19 +133,28 @@ void ui_create_offline_tabs_content(void) {
 }
 
 void ui_create_header(lv_obj_t *parent) {
-	ui_global.header_lbl = lv_label_create(parent);
+	ui_global.header_obj = lv_obj_create(parent);
+	lv_obj_set_style_border_width(ui_global.header_obj, 0, 0);
+	lv_obj_set_style_pad_all(ui_global.header_obj, 0, 0);
+	lv_obj_set_style_bg_color(ui_global.header_obj, UI_COL_CARD_BG, 0);
+	lv_obj_set_style_radius(ui_global.header_obj, 0, 0);
+	lv_obj_set_scrollbar_mode(ui_global.header_obj, LV_SCROLLBAR_MODE_OFF);
+	lv_obj_set_scrollable(ui_global.header_obj, false);
+	lv_obj_set_size(ui_global.header_obj, 480, 30);
+
+	ui_global.header_lbl = lv_label_create(ui_global.header_obj);
 	lv_label_set_text(ui_global.header_lbl, "OFFLINE");
 	lv_obj_set_style_text_color(ui_global.header_lbl, UI_COL_WARN_ACCENT, 0);
 	lv_obj_set_style_text_font(ui_global.header_lbl, &lv_font_unscii_16, 0);
 	lv_obj_set_pos(ui_global.header_lbl, 15, 7);
 
-	ui_global.status_lbl = lv_label_create(parent);
+	ui_global.status_lbl = lv_label_create(ui_global.header_obj);
 	lv_label_set_text(ui_global.status_lbl, "WAITING USB...");
 	lv_obj_set_style_text_color(ui_global.status_lbl, UI_COL_TEXT_MUTED, 0);
 	lv_obj_set_style_text_font(ui_global.status_lbl, &lv_font_montserrat_18, 0);
 	lv_obj_align(ui_global.status_lbl, LV_ALIGN_TOP_RIGHT, -20, 7);
 
-	ui_global.status_dot = lv_obj_create(parent);
+	ui_global.status_dot = lv_obj_create(ui_global.header_obj);
 	lv_obj_set_size(ui_global.status_dot, 10, 10);
 	lv_obj_set_style_radius(ui_global.status_dot, LV_RADIUS_CIRCLE, 0);
 	lv_obj_set_style_bg_color(ui_global.status_dot, UI_COL_WARN_ACCENT, 0);
@@ -281,7 +300,7 @@ void ui_tabs_init(lv_obj_t *parent) {
 	select_tab(DEFAULT_TAB);
 }
 
-void ui_create_main_info_key_vals(uint8_t entry, uint8_t count) {
+void ui_create_sysinfo_key_vals(uint8_t entry, uint8_t count) {
     lv_obj_t *card = ui_main_info.info_entries[entry].info_card_obj;
 
     for (uint8_t i = 0; i < count; i++) {
@@ -308,8 +327,8 @@ void ui_create_main_info_key_vals(uint8_t entry, uint8_t count) {
     }
 }
 
-void ui_create_main_info_cards(uint8_t count) {
-    lv_obj_t *container = tabs[TAB_MAIN_INFO].container;
+void ui_create_sysinfo_cards(uint8_t count) {
+    lv_obj_t *container = tabs[TAB_SYS_INFO].container;
     lv_obj_clean(container);
 
     lv_obj_set_flex_flow(container, LV_FLEX_FLOW_COLUMN);
@@ -349,12 +368,12 @@ void ui_create_main_info_cards(uint8_t count) {
     }
 }
 
-void ui_update_main_info_tile(uint8_t entry, const char *title) {
+void ui_update_sysinfo_tile(uint8_t entry, const char *title) {
 	lv_obj_t *info_title_lbl = ui_main_info.info_entries[entry].info_title_lbl; 
 	lv_label_set_text(info_title_lbl, title);
 }
 
-void ui_update_main_info_key_val(uint8_t entry, uint8_t row, const char *key, const char *val) {
+void ui_update_sysinfo_key_val(uint8_t entry, uint8_t row, const char *key, const char *val) {
 	lv_obj_t *key_lbl = ui_main_info.info_entries[entry].key_val_entries[row].key_lbl;
 	lv_obj_t *val_lbl = ui_main_info.info_entries[entry].key_val_entries[row].val_lbl; 
 
@@ -362,11 +381,11 @@ void ui_update_main_info_key_val(uint8_t entry, uint8_t row, const char *key, co
 	lv_label_set_text(val_lbl, val);
 }
 
-void ui_update_pc_info(const new_pc_info_t *pc_info) {
+void ui_update_sysinfo(const new_pc_info_t *pc_info) {
 	char bytes_h[16];
 	
 	for (uint8_t i = 0; i < pc_info->count; i++) {
-		ui_update_main_info_tile(i, pc_info->pc_info_entry[i].info_title);
+		ui_update_sysinfo_tile(i, pc_info->pc_info_entry[i].info_title);
 		for (uint8_t j = 0; j < pc_info->pc_info_entry[i].count; j++) {
 			const char *key = pc_info->pc_info_entry[i].pc_info_key_val_entries[j].key;
 			const char *val = pc_info->pc_info_entry[i].pc_info_key_val_entries[j].val;
@@ -378,17 +397,17 @@ void ui_update_pc_info(const new_pc_info_t *pc_info) {
 			if ((strcmp(key, "TX") == 0) || (strcmp(key, "RX") == 0) || (strcmp(key, "RAM") == 0)) {
 				uint64_t bytes = strtoull(val, NULL, 10);
 				format_bytes(bytes, bytes_h, sizeof(bytes_h));
-				ui_update_main_info_key_val(i, j, key, bytes_h);
+				ui_update_sysinfo_key_val(i, j, key, bytes_h);
 			} else {
-				ui_update_main_info_key_val(i, j, key, val);
+				ui_update_sysinfo_key_val(i, j, key, val);
 			}
 
 		}
 	}
 }
 
-void ui_main_info_init_tab(const new_pc_info_t *new_pc_info) {
-	lv_obj_t *container = tabs[TAB_MAIN_INFO].container;
+void ui_sysinfo_init_tab(const new_pc_info_t *new_pc_info) {
+	lv_obj_t *container = tabs[TAB_SYS_INFO].container;
     lv_obj_clean(container);
 	memset(ui_main_info.info_entries, 0, sizeof(ui_main_info.info_entries));
 	
@@ -396,9 +415,9 @@ void ui_main_info_init_tab(const new_pc_info_t *new_pc_info) {
     lv_obj_set_style_pad_all(container, 8, 0);
     lv_obj_set_style_pad_row(container, 8, 0);
 
-	ui_create_main_info_cards(new_pc_info->count);
+	ui_create_sysinfo_cards(new_pc_info->count);
 	for (uint8_t i = 0; i < new_pc_info->count; i++) {
-		ui_create_main_info_key_vals(i, new_pc_info->pc_info_entry[i].count);
+		ui_create_sysinfo_key_vals(i, new_pc_info->pc_info_entry[i].count);
 	}
 }
 
@@ -566,7 +585,7 @@ void ui_tab_control_init(void) {
 	create_ctrl_btn(row_volume, "VOL +", UI_COL_ACCENT,      CTRL_CMD_VOL_UP);
 	create_ctrl_btn(row_volume, "TOGGLE MUTE",  UI_COL_WARN_ACCENT, CTRL_CMD_VOL_MUTE);
 	
-	lv_obj_t *row_song = create_ctrl_card(container, "TRACK CONTROL");
+	lv_obj_t *row_song = create_ctrl_card(container, "MULTIMEDIA CONTROL");
 	create_ctrl_btn(row_song, LV_SYMBOL_PREV, UI_COL_ACCENT, CTRL_CMD_PREV);
 	create_ctrl_btn(row_song, LV_SYMBOL_PLAY, UI_COL_ACCENT, CTRL_CMD_PLAY);
 	create_ctrl_btn(row_song, LV_SYMBOL_STOP, UI_COL_WARN_ACCENT, CTRL_CMD_STOP);
@@ -1131,7 +1150,7 @@ void ui_create_networks_entries(uint8_t net_devices_count) {
 	}
 }
 
-void ui_update_network_entry(uint8_t entry, bool state, uint8_t type, const char *ifname, const uint8_t mac[6], const uint8_t ipv4[4], uint64_t rx, uint64_t tx, const char *ssid, uint8_t signal) {
+void ui_update_network_entry(uint8_t entry, bool state, net_dev_type_t type, const char *ifname, const uint8_t mac[6], const uint8_t ipv4[4], uint64_t rx, uint64_t tx, const char *ssid, int8_t signal) {
 	char rx_h[STR_LENGTH];
 	char tx_h[STR_LENGTH];
 	char mac_str[18];
@@ -1145,16 +1164,16 @@ void ui_update_network_entry(uint8_t entry, bool state, uint8_t type, const char
 	if (state) lv_obj_set_style_bg_color(ui_network.entries[entry].status_dot, UI_COL_ACCENT, 0);
 
 	if (type == NET_DEV_TYPE_WIFI) {
-		if (signal == 0 || signal >= 80) {
+		if (signal == 0 || signal <= -80) {
 			lv_image_set_src(ui_network.entries[entry].icon, &wifi64_10);  // слабый сигнал (-80 dBm и хуже) или нет связи
-		} else if (signal >= 68) {
+		} else if (signal <= -68) {
 			lv_image_set_src(ui_network.entries[entry].icon, &wifi64_50);  // средний (-68 .. -79 dBm)
-		} else if (signal >= 56) {
+		} else if (signal <= -56) {
 			lv_image_set_src(ui_network.entries[entry].icon, &wifi64_80);  // хороший (-56 .. -67 dBm)
 		} else {
 			lv_image_set_src(ui_network.entries[entry].icon, &wifi64_100); // отличный (-1 .. -55 dBm)
 		}
-		lv_obj_set_size(ui_network.entries[entry].network_card_obj, 460, 100);
+		lv_obj_set_size(ui_network.entries[entry].network_card_obj, 460, 110);
 
 		if (ui_network.entries[entry].ssid_lbl == NULL) {
 			ui_network.entries[entry].ssid_lbl = lv_label_create(ui_network.entries[entry].network_card_obj);
@@ -1163,7 +1182,7 @@ void ui_update_network_entry(uint8_t entry, bool state, uint8_t type, const char
 			lv_obj_set_pos(ui_network.entries[entry].ssid_lbl, 0, 72);
 		}
 		if (ssid != NULL && ssid[0] != '\0') {
-			lv_label_set_text_fmt(ui_network.entries[entry].ssid_lbl, LV_SYMBOL_WIFI " SSID: %s, signal: -%d dBm", ssid, signal);
+			lv_label_set_text_fmt(ui_network.entries[entry].ssid_lbl, LV_SYMBOL_WIFI " SSID: %s, signal: %d dBm", ssid, signal);
 		} else {
 			lv_label_set_text(ui_network.entries[entry].ssid_lbl, LV_SYMBOL_WIFI " Disconnected");
 		}
@@ -1189,8 +1208,8 @@ void ui_update_network(const net_info_t *net_info) {
 				net_info->net_dev[i].ipv4,
 				net_info->net_dev[i].rx,
 				net_info->net_dev[i].tx,
-				net_info->net_dev[i].ssid,
-				net_info->net_dev[i].signal
+				net_info->net_dev[i].wifi_info.ssid,
+				net_info->net_dev[i].wifi_info.signal
 		);
 	}
 }

@@ -30,6 +30,7 @@ void app_main() {
 	uint8_t rx_nets_count = 0;
 	
 	static tlv_packet_t pkt = {0};
+	static time_info_t time_info = {0};
 	static new_pc_info_t new_pc_info = {0};
 	static cpu_info_t cpu_info = {0};
 	static ram_stats_t ram_stats = {0};
@@ -61,15 +62,20 @@ void app_main() {
 					rx_last_time = esp_timer_get_time();
 					if (!is_online) {
 						is_online = true;
+						ui_delete_alert();
 						ui_tab_control_init();
+					}
+
+					if (parse_timestamp(&pkt, &time_info)) {
+						set_esp32_rtc_time(time_info.timestamp);
 					}
 
 					if (parse_pc_info2(&pkt, &new_pc_info)) {
 						if (rx_main_info_cnt != new_pc_info.count) {
 							rx_main_info_cnt = new_pc_info.count;
-							ui_main_info_init_tab(&new_pc_info);
+							ui_sysinfo_init_tab(&new_pc_info);
 						}
-						ui_update_pc_info(&new_pc_info);
+						ui_update_sysinfo(&new_pc_info);
 					}
 					
 					if (parse_cpu_info(&pkt, &cpu_info)) {

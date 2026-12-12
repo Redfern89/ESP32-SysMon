@@ -22,6 +22,7 @@ class Packer:
 	TLV_DISKS_INFO_TAG : int = 0x05                          # Тег информации о смонтированных дисках
 	TLV_NET_INFO_TAG   : int = 0x06                          # Тег информации о сетевых интерфейсах
 	TLV_RAM_INFO_TAG   : int = 0x07                          # Тег информации о модулях памяти
+	TLM_TIME_SYNC      : int = 0x08
 	IP_EMPTY           : bytes = b"\x00\x00\x00\x00"         # 0.0.0.0
 	MAC_EMPTY          : bytes = b"\x00\x00\x00\x00\x00\x00" # 00:00:00:00:00:00
 
@@ -211,6 +212,13 @@ class Packer:
 			packet.extend(struct.pack(">Q", item['rx']))
 			packet.extend(struct.pack(">Q", item['tx']))
 			packet.extend(cls.pack_str_easy(item['ssid']))
-			packet.extend(struct.pack(">B", item['signal']))
+			packet.extend(struct.pack(">b", item['signal']))
 
 		return cls.pack_tlv(cls.TLV_NET_INFO_TAG, bytes(packet))
+
+	@classmethod
+	def pack_time_stamp(cls, time: float) -> bytes:
+		packet = bytearray()
+		packet.extend(struct.pack("<q", time))
+
+		return cls.pack_tlv(cls.TLM_TIME_SYNC, bytes(packet))
