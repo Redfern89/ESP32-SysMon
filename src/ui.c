@@ -12,7 +12,7 @@
 #include "ui.h"
 
 static tab_btn_t tabs[] = {
-	{ .text = "MAIN",            .w = 100,  .h = 35, .active = true  },
+	//{ .text = "MAIN",            .w = 100,  .h = 35, .active = true  },
 	{ .text = "SYSTEM INFO",     .w = 160,  .h = 35, .active = false },
 	{ .text = "CPU",             .w = 90,   .h = 35, .active = false },
 	{ .text = "RAM",             .w = 90,   .h = 35, .active = false },
@@ -299,6 +299,11 @@ void ui_tabs_init(lv_obj_t *parent) {
 	}
 	select_tab(DEFAULT_TAB);
 }
+
+//void ui_main_init_tab(void) {
+//
+//}
+
 
 void ui_create_sysinfo_key_vals(uint8_t entry, uint8_t count) {
     lv_obj_t *card = ui_main_info.info_entries[entry].info_card_obj;
@@ -968,7 +973,7 @@ void ui_create_disks_entries(uint8_t disks_count) {
 		lv_label_set_text(disk_label_lbl, "--");
 		lv_obj_set_style_text_color(disk_label_lbl, UI_COL_WARN_ACCENT, 0);
 		lv_obj_set_style_text_font(disk_label_lbl, &lv_font_montserrat_16, 0);
-		lv_obj_align_to(disk_label_lbl, ui_disk.disks[i].disk_name_lbl, LV_ALIGN_OUT_RIGHT_MID, 60, 0); 
+		lv_obj_align_to(disk_label_lbl, disk_name_lbl, LV_ALIGN_OUT_RIGHT_MID, 60, 0); 
 
 		lv_obj_t *disk_size_lbl = lv_label_create(disk_card_obj);
 		lv_label_set_text(disk_size_lbl, "--");
@@ -1173,7 +1178,7 @@ void ui_update_network_entry(uint8_t entry, bool state, net_dev_type_t type, con
 		} else {
 			lv_image_set_src(ui_network.entries[entry].icon, &wifi64_100); // отличный (-1 .. -55 dBm)
 		}
-		lv_obj_set_size(ui_network.entries[entry].network_card_obj, 460, 110);
+		lv_obj_set_size(ui_network.entries[entry].network_card_obj, 460, 105);
 
 		if (ui_network.entries[entry].ssid_lbl == NULL) {
 			ui_network.entries[entry].ssid_lbl = lv_label_create(ui_network.entries[entry].network_card_obj);

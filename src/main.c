@@ -64,6 +64,7 @@ void app_main() {
 						is_online = true;
 						ui_delete_alert();
 						ui_tab_control_init();
+						//ui_main_init_tab();
 					}
 
 					if (parse_timestamp(&pkt, &time_info)) {

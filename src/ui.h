@@ -51,14 +51,13 @@
 #endif
 
 #define TABS_SKEW_PX  25
-#define TAB_MAIN      0
-#define TAB_SYS_INFO  1
-#define TAB_CPU       2
-#define TAB_RAM       3
-#define TAB_SENSORS   4
-#define TAB_DISKS     5
-#define TAB_NETWORK   6
-#define TAB_CONTROL   7
+#define TAB_SYS_INFO  0
+#define TAB_CPU       1
+#define TAB_RAM       2
+#define TAB_SENSORS   3
+#define TAB_DISKS     4
+#define TAB_NETWORK   5
+#define TAB_CONTROL   6
 #define DEFAULT_TAB   TAB_SYS_INFO
 
 LV_IMAGE_DECLARE(cpu64);
@@ -213,6 +212,11 @@ extern void ui_create_offline_tabs_content(void);
 extern void ui_update_user_host(const char *user, const char *host);
 extern void ui_set_offline(void);
 extern void ui_set_online(const char *port);
+
+// ==========================================
+// Основная вкладка / Main
+// ==========================================
+//extern void ui_main_init_tab(void);
 
 // ==========================================
 // Основная информация (Ssytem Info / PC Info)
