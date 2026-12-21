@@ -62,7 +62,9 @@ lv_disp_t *init_display(void) {
 	ESP_ERROR_CHECK(esp_lcd_panel_init(panel_handle));
 	ESP_ERROR_CHECK(esp_lcd_panel_disp_on_off(panel_handle, true));
 
-	const lvgl_port_cfg_t lvgl_cfg = ESP_LVGL_PORT_INIT_CONFIG();
+	lvgl_port_cfg_t lvgl_cfg = ESP_LVGL_PORT_INIT_CONFIG();
+	lvgl_cfg.task_stack = 12228;
+	lvgl_cfg.task_affinity = 1;
 	ESP_ERROR_CHECK(lvgl_port_init(&lvgl_cfg));
 
 	const lvgl_port_display_cfg_t disp_cfg = {

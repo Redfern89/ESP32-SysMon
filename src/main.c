@@ -64,7 +64,7 @@ void app_main() {
 						is_online = true;
 						ui_delete_alert();
 						ui_tab_control_init();
-						//ui_main_init_tab();
+						ui_main_init_tab();
 					}
 
 					if (parse_timestamp(&pkt, &time_info)) {
@@ -108,7 +108,7 @@ void app_main() {
 							rx_disks_count = disk_info.count;
 							ui_disks_init_tab(&disk_info);
 						}
-						ui_update_disk(&disk_info);
+						ui_update_disks(&disk_info);
 					}
 
 					if (parse_net_info(&pkt, &net_info)) {
@@ -116,7 +116,7 @@ void app_main() {
 							rx_nets_count = net_info.count;
 							ui_networks_init_tab(&net_info);
 						}
-						ui_update_network(&net_info);
+						ui_update_network_devices(&net_info);
 					}
 
 					tlv_next(buf, pos, &pkt);

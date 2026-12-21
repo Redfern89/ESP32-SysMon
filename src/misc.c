@@ -41,7 +41,7 @@ void format_bytes(uint64_t bytes, char *buf, size_t buf_size) {
     if (unit_idx == 0) {
         snprintf(buf, buf_size, "%llu %s", (unsigned long long)bytes, units[unit_idx]);
     } else {
-        snprintf(buf, buf_size, "%.1f %s", val, units[unit_idx]);
+        snprintf(buf, buf_size, "%.2f %s", val, units[unit_idx]);
     }
 }
 

@@ -462,3 +462,11 @@ class SysInfo:
 				"signal": signal
 			})
 		return devices
+
+	@classmethod
+	def check_internet(cls, host: str = '8.8.8.8', port: int = 53, timeout: int = 3) -> bool:
+		try:
+			with socket.create_connection((host, port), timeout=timeout):
+				return True
+		except OSError:
+			return False

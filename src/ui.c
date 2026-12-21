@@ -12,7 +12,7 @@
 #include "ui.h"
 
 static tab_btn_t tabs[] = {
-	//{ .text = "MAIN",            .w = 100,  .h = 35, .active = true  },
+	{ .text = "MAIN DASHBOARD",  .w = 210,  .h = 35, .active = true  },
 	{ .text = "SYSTEM INFO",     .w = 160,  .h = 35, .active = false },
 	{ .text = "CPU",             .w = 90,   .h = 35, .active = false },
 	{ .text = "RAM",             .w = 90,   .h = 35, .active = false },
@@ -24,6 +24,7 @@ static tab_btn_t tabs[] = {
 #define TABS_COUNT (sizeof(tabs) / sizeof(tabs[0]))
 
 static ui_global_t ui_global;
+static ui_dashboard_t ui_dashboard;
 static ui_main_info_t ui_main_info;
 static ui_cpu_t ui_cpu;
 static ui_ram_t ui_ram;
@@ -172,6 +173,7 @@ void ui_set_offline(void) {
 	lv_obj_set_style_text_color(ui_global.status_lbl, UI_COL_TEXT_MUTED, 0);
 	lv_obj_set_style_bg_color(ui_global.status_dot, UI_COL_WARN_ACCENT, 0);
 	lv_obj_align_to(ui_global.status_dot, ui_global.status_lbl, LV_ALIGN_OUT_LEFT_MID, -8, -1);
+	ui_dashboard.last_temp_sensor[0] = '\0'; // TODO: Костыль
 }
 
 void ui_set_online(const char *port) {
@@ -300,9 +302,257 @@ void ui_tabs_init(lv_obj_t *parent) {
 	select_tab(DEFAULT_TAB);
 }
 
-//void ui_main_init_tab(void) {
+//static lv_obj_t *create_dasboard_card(lv_obj_t *parent, lv_image_dsc_t *icon, const char *title) {
+//	lv_obj_t *card = lv_obj_create(parent);
+//    lv_obj_remove_style_all(card);
+//    lv_obj_set_width(card, 0);
+//    lv_obj_set_height(card, LV_SIZE_CONTENT);
+//    lv_obj_set_flex_grow(card, 1);
+//    lv_obj_set_style_bg_color(card, UI_COL_CARD_BG, 0);
+//    lv_obj_set_style_bg_opa(card, LV_OPA_COVER, 0);
+//    lv_obj_set_style_border_color(card, UI_COL_CARD_BORDER, 0);
+//    lv_obj_set_style_border_width(card, 1, 0);
+//    lv_obj_set_style_radius(card, 8, 0);
+//    lv_obj_set_style_pad_all(card, 4, 0);
+//    lv_obj_set_flex_flow(card, LV_FLEX_FLOW_COLUMN);
+//    lv_obj_set_style_pad_row(card, 6, 0);
 //
+//    lv_obj_t *top_box = lv_obj_create(card);
+//    lv_obj_remove_style_all(top_box);
+//    lv_obj_set_size(top_box, lv_pct(100), LV_SIZE_CONTENT);
+//    lv_obj_set_flex_flow(top_box, LV_FLEX_FLOW_ROW);
+//    lv_obj_set_flex_align(top_box, LV_FLEX_ALIGN_SPACE_AROUND, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+//
+//    lv_obj_t *card_icon = lv_image_create(top_box);
+//    lv_image_set_src(card_icon, icon);
+//
+//    lv_obj_t *arc = lv_arc_create(top_box);
+//    lv_obj_set_size(arc, 82, 82);
+//    lv_arc_set_rotation(arc, 135);
+//    lv_arc_set_bg_angles(arc, 0, 270);
+//    lv_arc_set_range(arc, 0, 100);
+//    lv_arc_set_value(arc, 0);
+//    lv_obj_remove_style(arc, NULL, LV_PART_KNOB);
+//	  lv_obj_set_clickable(arc, false);
+//    lv_obj_set_style_arc_width(arc, 8, LV_PART_MAIN);
+//    lv_obj_set_style_arc_width(arc, 8, LV_PART_INDICATOR);
+//    lv_obj_set_style_arc_color(arc, UI_COL_CARD_BORDER, LV_PART_MAIN);
+//    lv_obj_set_style_arc_color(arc, UI_COL_ACCENT, LV_PART_INDICATOR);
+//
+//    lv_obj_t *val_lbl = lv_label_create(arc);
+//    lv_label_set_text(val_lbl, "0%");
+//    lv_obj_set_style_text_font(val_lbl, &lv_font_montserrat_16, 0);
+//    lv_obj_set_style_text_color(val_lbl, lv_color_white(), 0);
+//    lv_obj_center(val_lbl);
+//
+//    lv_obj_t *title_lbl = lv_label_create(card);
+//    lv_obj_set_width(title_lbl, lv_pct(100));
+//    lv_label_set_long_mode(title_lbl, LV_LABEL_LONG_WRAP);
+//    lv_obj_set_style_text_align(title_lbl, LV_TEXT_ALIGN_CENTER, 0);
+//    lv_label_set_text(title_lbl, titles[i]);
+//    lv_obj_set_style_text_color(title_lbl, UI_COL_ACCENT, 0);
+//    lv_obj_set_style_text_font(title_lbl, &lv_font_montserrat_16, 0);
+//
+//	return card;
 //}
+
+void ui_main_init_tab(void) {
+    lv_obj_t *container = tabs[TAB_MAIN].container;
+    lv_obj_clean(container);
+
+    lv_obj_set_flex_flow(container, LV_FLEX_FLOW_COLUMN);
+    lv_obj_set_style_pad_all(container, 2, 0);
+	lv_obj_set_style_pad_hor(container, 8, 0);
+    lv_obj_set_style_pad_row(container, 8, 0);
+
+    lv_obj_t *gauges_row = lv_obj_create(container);
+    lv_obj_remove_style_all(gauges_row);
+    lv_obj_set_size(gauges_row, lv_pct(100), LV_SIZE_CONTENT);
+    lv_obj_set_flex_flow(gauges_row, LV_FLEX_FLOW_ROW);
+    lv_obj_set_style_pad_column(gauges_row, 8, 0);
+
+    const char *titles[2]           = {"CPU OFFLOAD", "RAM USAGE"};
+    const lv_image_dsc_t *icons[2]  = {&cpu64, &chip64};
+    lv_obj_t **arcs[2]              = {&ui_dashboard.cpu_arc, &ui_dashboard.ram_arc};
+    lv_obj_t **lbls[2]              = {&ui_dashboard.cpu_lbl, &ui_dashboard.ram_lbl};
+
+    for (int i = 0; i < 2; i++) {
+        lv_obj_t *card = lv_obj_create(gauges_row);
+        lv_obj_remove_style_all(card);
+        lv_obj_set_width(card, 0);
+        lv_obj_set_height(card, LV_SIZE_CONTENT);
+        lv_obj_set_flex_grow(card, 1);
+        lv_obj_set_style_bg_color(card, UI_COL_CARD_BG, 0);
+        lv_obj_set_style_bg_opa(card, LV_OPA_COVER, 0);
+        lv_obj_set_style_border_color(card, UI_COL_CARD_BORDER, 0);
+        lv_obj_set_style_border_width(card, 1, 0);
+        lv_obj_set_style_radius(card, 8, 0);
+        lv_obj_set_style_pad_all(card, 4, 0);
+        lv_obj_set_flex_flow(card, LV_FLEX_FLOW_COLUMN);
+        lv_obj_set_style_pad_row(card, 6, 0);
+
+        lv_obj_t *top_box = lv_obj_create(card);
+        lv_obj_remove_style_all(top_box);
+        lv_obj_set_size(top_box, lv_pct(100), LV_SIZE_CONTENT);
+        lv_obj_set_flex_flow(top_box, LV_FLEX_FLOW_ROW);
+        lv_obj_set_flex_align(top_box, LV_FLEX_ALIGN_SPACE_AROUND, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+
+        lv_obj_t *icon = lv_image_create(top_box);
+        lv_image_set_src(icon, icons[i]);
+
+		lv_obj_t *arc_border = lv_arc_create(top_box);
+		lv_obj_set_size(arc_border, 82, 82);
+		lv_arc_set_rotation(arc_border, 135);
+		lv_arc_set_bg_angles(arc_border, 0, 270);
+		lv_obj_remove_style(arc_border, NULL, LV_PART_KNOB);
+		lv_obj_remove_style(arc_border, NULL, LV_PART_INDICATOR);
+		lv_obj_set_clickable(arc_border, false);
+		lv_obj_set_style_arc_width(arc_border, 10, LV_PART_MAIN);
+		lv_obj_set_style_arc_color(arc_border, UI_COL_CARD_BORDER, LV_PART_MAIN);
+
+		lv_obj_t *arc = lv_arc_create(arc_border);
+		lv_obj_set_size(arc, 80, 80);
+		lv_obj_center(arc);
+		lv_arc_set_rotation(arc, 135);
+		lv_arc_set_bg_angles(arc, 0, 270);
+		lv_arc_set_range(arc, 0, 100);
+		lv_arc_set_value(arc, 0);
+		lv_obj_remove_style(arc, NULL, LV_PART_KNOB);
+		lv_obj_set_clickable(arc, false);
+		lv_obj_set_style_arc_width(arc, 8, LV_PART_MAIN);
+		lv_obj_set_style_arc_width(arc, 8, LV_PART_INDICATOR);
+		lv_obj_set_style_arc_color(arc, UI_COL_BG, LV_PART_MAIN);
+		lv_obj_set_style_arc_color(arc, UI_COL_ACCENT, LV_PART_INDICATOR);
+
+        lv_obj_t *val_lbl = lv_label_create(arc);
+        lv_label_set_text(val_lbl, "0%");
+        lv_obj_set_style_text_font(val_lbl, &lv_font_montserrat_16, 0);
+        lv_obj_set_style_text_color(val_lbl, lv_color_white(), 0);
+        lv_obj_center(val_lbl);
+
+        lv_obj_t *title_lbl = lv_label_create(card);
+        lv_obj_set_width(title_lbl, lv_pct(100));
+        lv_label_set_long_mode(title_lbl, LV_LABEL_LONG_WRAP);
+        lv_obj_set_style_text_align(title_lbl, LV_TEXT_ALIGN_CENTER, 0);
+        lv_label_set_text(title_lbl, titles[i]);
+        lv_obj_set_style_text_color(title_lbl, UI_COL_ACCENT, 0);
+        lv_obj_set_style_text_font(title_lbl, &lv_font_montserrat_16, 0);
+
+        *arcs[i] = arc;
+        *lbls[i] = val_lbl;
+    }
+
+    lv_obj_t *temp_card = lv_obj_create(container);
+    lv_obj_remove_style_all(temp_card);
+    lv_obj_set_size(temp_card, lv_pct(100), LV_SIZE_CONTENT);
+    lv_obj_set_style_bg_color(temp_card, UI_COL_CARD_BG, 0);
+    lv_obj_set_style_bg_opa(temp_card, LV_OPA_COVER, 0);
+    lv_obj_set_style_border_color(temp_card, UI_COL_CARD_BORDER, 0);
+    lv_obj_set_style_border_width(temp_card, 1, 0);
+    lv_obj_set_style_radius(temp_card, 8, 0);
+    lv_obj_set_style_pad_all(temp_card, 10, 0);
+    lv_obj_set_flex_flow(temp_card, LV_FLEX_FLOW_ROW);
+    lv_obj_set_flex_align(temp_card, LV_FLEX_ALIGN_SPACE_BETWEEN, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+    lv_obj_set_style_pad_column(temp_card, 10, 0);
+
+    lv_obj_t *temp_icon = lv_image_create(temp_card);
+    lv_image_set_src(temp_icon, &temp32);
+
+    lv_obj_t *temp_right = lv_obj_create(temp_card);
+    lv_obj_remove_style_all(temp_right);
+    lv_obj_set_height(temp_right, LV_SIZE_CONTENT);
+    lv_obj_set_flex_grow(temp_right, 1); 
+    lv_obj_set_flex_flow(temp_right, LV_FLEX_FLOW_COLUMN);
+    lv_obj_set_style_pad_row(temp_right, 6, 0);
+
+    lv_obj_t *temp_hdr = lv_obj_create(temp_right);
+    lv_obj_remove_style_all(temp_hdr);
+    lv_obj_set_size(temp_hdr, lv_pct(100), LV_SIZE_CONTENT);
+    lv_obj_set_flex_flow(temp_hdr, LV_FLEX_FLOW_ROW);
+    lv_obj_set_flex_align(temp_hdr, LV_FLEX_ALIGN_SPACE_BETWEEN, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+
+    ui_dashboard.temp_label = lv_label_create(temp_hdr);
+    lv_label_set_text(ui_dashboard.temp_label, "CORE THERMAL");
+    lv_obj_set_style_text_color(ui_dashboard.temp_label, UI_COL_ACCENT, 0);
+    lv_obj_set_style_text_font(ui_dashboard.temp_label, &lv_font_montserrat_16, 0);
+
+    ui_dashboard.temp_lbl = lv_label_create(temp_hdr);
+    lv_label_set_text(ui_dashboard.temp_lbl, "-- °C");
+    lv_obj_set_style_text_color(ui_dashboard.temp_lbl, UI_COL_TEXT_MAIN, 0);
+    lv_obj_set_style_text_font(ui_dashboard.temp_lbl, &lv_font_montserrat_16, 0);
+
+    ui_dashboard.temp_bar = lv_bar_create(temp_right);
+    lv_obj_set_size(ui_dashboard.temp_bar, lv_pct(100), 10);
+    lv_bar_set_range(ui_dashboard.temp_bar, 0, 100);
+    lv_obj_set_style_bg_color(ui_dashboard.temp_bar, UI_COL_BG, LV_PART_MAIN);
+    lv_obj_set_style_bg_opa(ui_dashboard.temp_bar, LV_OPA_COVER, LV_PART_MAIN);
+    lv_obj_set_style_border_color(ui_dashboard.temp_bar, UI_COL_ACCENT, LV_PART_MAIN);
+    lv_obj_set_style_border_width(ui_dashboard.temp_bar, 1, LV_PART_MAIN);
+    lv_obj_set_style_radius(ui_dashboard.temp_bar, 5, LV_PART_MAIN);
+    lv_obj_set_style_bg_color(ui_dashboard.temp_bar, UI_COL_ACCENT, LV_PART_INDICATOR);
+    lv_obj_set_style_radius(ui_dashboard.temp_bar, 5, LV_PART_INDICATOR);
+
+    lv_obj_t *bot_row = lv_obj_create(container);
+    lv_obj_remove_style_all(bot_row);
+    lv_obj_set_size(bot_row, lv_pct(100), LV_SIZE_CONTENT);
+    lv_obj_set_flex_flow(bot_row, LV_FLEX_FLOW_ROW);
+    lv_obj_set_style_pad_column(bot_row, 8, 0);
+
+    lv_obj_t *up_card = lv_obj_create(bot_row);
+    lv_obj_remove_style_all(up_card);
+    lv_obj_set_height(up_card, LV_SIZE_CONTENT);
+    lv_obj_set_flex_grow(up_card, 1);
+    lv_obj_set_style_bg_color(up_card, UI_COL_CARD_BG, 0);
+    lv_obj_set_style_bg_opa(up_card, LV_OPA_COVER, 0);
+    lv_obj_set_style_border_color(up_card, UI_COL_CARD_BORDER, 0);
+    lv_obj_set_style_border_width(up_card, 1, 0);
+    lv_obj_set_style_radius(up_card, 8, 0);
+    lv_obj_set_style_pad_all(up_card, 8, 0);
+    lv_obj_set_flex_flow(up_card, LV_FLEX_FLOW_COLUMN);
+
+    lv_obj_t *up_t = lv_label_create(up_card);
+    lv_label_set_text(up_t, "UPTIME");
+    lv_obj_set_style_text_color(up_t, UI_COL_ACCENT, 0);
+	lv_obj_set_style_text_font(up_t, &lv_font_montserrat_16, 0);
+
+    ui_dashboard.uptime_lbl = lv_label_create(up_card);
+    lv_label_set_text(ui_dashboard.uptime_lbl, "00:00:00");
+    lv_obj_set_style_text_color(ui_dashboard.uptime_lbl, UI_COL_TEXT_MAIN, 0);
+	lv_obj_set_style_text_font(ui_dashboard.uptime_lbl, &lv_font_montserrat_16, 0);
+
+    lv_obj_t *net_card = lv_obj_create(bot_row);
+    lv_obj_remove_style_all(net_card);
+    lv_obj_set_height(net_card, LV_SIZE_CONTENT);
+    lv_obj_set_flex_grow(net_card, 1);
+    lv_obj_set_style_bg_color(net_card, UI_COL_CARD_BG, 0);
+    lv_obj_set_style_bg_opa(net_card, LV_OPA_COVER, 0);
+    lv_obj_set_style_border_color(net_card, UI_COL_CARD_BORDER, 0);
+    lv_obj_set_style_border_width(net_card, 1, 0);
+    lv_obj_set_style_radius(net_card, 8, 0);
+    lv_obj_set_style_pad_all(net_card, 8, 0);
+    lv_obj_set_flex_flow(net_card, LV_FLEX_FLOW_COLUMN);
+
+    lv_obj_t *net_hdr = lv_obj_create(net_card);
+    lv_obj_remove_style_all(net_hdr);
+    lv_obj_set_size(net_hdr, lv_pct(100), LV_SIZE_CONTENT);
+    lv_obj_set_flex_flow(net_hdr, LV_FLEX_FLOW_ROW);
+    lv_obj_set_flex_align(net_hdr, LV_FLEX_ALIGN_SPACE_BETWEEN, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+
+    lv_obj_t *net_t = lv_label_create(net_hdr);
+    lv_label_set_text(net_t, "UPLINK");
+    lv_obj_set_style_text_color(net_t, UI_COL_ACCENT, 0);
+	lv_obj_set_style_text_font(net_t, &lv_font_montserrat_16, 0);
+
+    ui_dashboard.net_led = lv_led_create(net_hdr);
+    lv_obj_set_size(ui_dashboard.net_led, 10, 10);
+    lv_led_set_color(ui_dashboard.net_led, lv_palette_main(LV_PALETTE_GREEN));
+    lv_led_on(ui_dashboard.net_led);
+
+    ui_dashboard.net_lbl = lv_label_create(net_card);
+    lv_label_set_text(ui_dashboard.net_lbl, "192.168.1.X");
+    lv_obj_set_style_text_color(ui_dashboard.net_lbl, UI_COL_TEXT_MAIN, 0);
+	lv_obj_set_style_text_font(ui_dashboard.net_lbl, &lv_font_montserrat_16, 0);
+}
 
 
 void ui_create_sysinfo_key_vals(uint8_t entry, uint8_t count) {
@@ -407,6 +657,21 @@ void ui_update_sysinfo(const new_pc_info_t *pc_info) {
 				ui_update_sysinfo_key_val(i, j, key, val);
 			}
 
+			if (strcmp(key, "LOCAL IP") == 0) {
+				lv_label_set_text(ui_dashboard.net_lbl, val);
+			}
+
+			if (strcmp(key, "UPTIME") == 0) {
+				lv_label_set_text(ui_dashboard.uptime_lbl, val);
+			}
+
+			if (strcmp(key, "INTERNET") == 0) {
+				if (strcmp(val, "Yes") == 0) {
+					lv_led_set_color(ui_dashboard.net_led, lv_palette_main(LV_PALETTE_GREEN));
+				} else if (strcmp(val, "No") == 0) {
+					lv_led_set_color(ui_dashboard.net_led, lv_palette_main(LV_PALETTE_RED));
+				}
+			}
 		}
 	}
 }
@@ -523,7 +788,7 @@ static void control_btn_cb(lv_event_t * e) {
 	}
 }
 
-static lv_obj_t * create_ctrl_btn(lv_obj_t *parent, const char *text, lv_color_t accent_col, ctrl_cmd_t cmd) {
+static lv_obj_t *create_ctrl_btn(lv_obj_t *parent, const char *text, lv_color_t accent_col, ctrl_cmd_t cmd) {
     lv_obj_t *btn = lv_obj_create(parent);
     lv_obj_remove_style_all(btn);
     lv_obj_set_height(btn, 46);
@@ -719,6 +984,8 @@ void ui_update_cpu_cores_usage(uint8_t core, uint8_t usage, uint16_t clock) {
 void ui_update_cpu_usage(uint8_t total_usage) {
 	lv_chart_set_next_value(ui_cpu.cpu_chart, ui_cpu.cpu_ser, total_usage);
 	lv_label_set_text_fmt(ui_cpu.cpu_utilization_lbl, "CPU Utilization: %u%%", total_usage);
+	lv_arc_set_value(ui_dashboard.cpu_arc, total_usage);
+	lv_label_set_text_fmt(ui_dashboard.cpu_lbl, "%u%%", total_usage);
 }
 
 void ui_update_cpu(const cpu_info_t *cpu_info) {
@@ -784,6 +1051,9 @@ void ui_update_ram_stats(const ram_stats_t *ram_stats) {
 	lv_obj_set_style_bg_color(ui_ram.ram_bar, ram_stats->usage > 80 ? UI_COL_WARN_ACCENT : UI_COL_ACCENT, LV_PART_INDICATOR);
 
 	lv_chart_set_next_value(ui_ram.ram_chart, ui_ram.ram_ser, ram_stats->usage);
+
+	lv_arc_set_value(ui_dashboard.ram_arc, ram_stats->usage);
+	lv_label_set_text_fmt(ui_dashboard.ram_lbl, "%u%%", ram_stats->usage);
 }
 
 
@@ -903,12 +1173,41 @@ void ui_update_temperature_entry(uint8_t entry, const char *name) {
 
 void ui_update_temperature_entry_values(uint8_t entry, uint8_t row, uint32_t temp_max, uint32_t temp_input, uint8_t temp_value, const char *temp_label) {
 	char temp_h[STR_LENGTH];
-	snprintf(temp_h, sizeof(temp_h), "%.1f °C", temp_input / 1000.0F);
 
+	snprintf(temp_h, sizeof(temp_h), "%.1f °C", temp_input / 1000.0F);
 	lv_label_set_text(ui_temp.temp_entries[entry].temp_values[row].sensor_name_lbl, temp_label);
 	lv_label_set_text(ui_temp.temp_entries[entry].temp_values[row].temp_value_lbl, temp_h);
 	lv_bar_set_value(ui_temp.temp_entries[entry].temp_values[row].temp_bar, temp_value, LV_ANIM_ON);
 	lv_obj_set_style_bg_color(ui_temp.temp_entries[entry].temp_values[row].temp_bar, temp_value > 80 ? UI_COL_WARN_ACCENT : UI_COL_ACCENT, LV_PART_INDICATOR);
+
+	const char *sensors[] = {
+		"Package id 0",
+		"Core 0",
+		"Tctl",
+		"cpu_thermal",
+		"Tdie",
+		"soc_thermal"
+	};
+
+	const size_t sensors_len = sizeof(sensors) / sizeof(sensors[0]);
+
+	if (temp_label != NULL) {
+		for (size_t i = 0; i < sensors_len; i++) {
+			if (strcmp(temp_label, sensors[i]) == 0) {
+				if (ui_dashboard.last_temp_sensor[0] == '\0') {
+					snprintf(ui_dashboard.last_temp_sensor, sizeof(ui_dashboard.last_temp_sensor), "%s", temp_label);
+				}
+
+				if (strcmp(temp_label, ui_dashboard.last_temp_sensor) == 0) {
+					lv_label_set_text_fmt(ui_dashboard.temp_label, "Sensor: %s", temp_label);
+					lv_label_set_text(ui_dashboard.temp_lbl, temp_h);
+					lv_bar_set_value(ui_dashboard.temp_bar, temp_value, LV_ANIM_ON);
+					lv_obj_set_style_bg_color(ui_dashboard.temp_bar, temp_value > 75 ? UI_COL_WARN_ACCENT : UI_COL_ACCENT,  LV_PART_INDICATOR);
+				}
+				break;
+			}
+		}
+	}
 }
 
 void ui_update_temperature(const temp_info_t *temp_info) {
@@ -1054,7 +1353,7 @@ void ui_update_disk_entry(uint8_t entry, const char *name, const char *label, co
 	lv_obj_set_style_bg_color(ui_disk.disks[entry].disk_usage_bar, usage > 80 ? UI_COL_WARN_ACCENT : UI_COL_ACCENT, LV_PART_INDICATOR);
 }
 
-void ui_update_disk(disk_info_t *disk_info) {
+void ui_update_disks(disk_info_t *disk_info) {
 	for (uint8_t i = 0; i < disk_info->count; i++) {
 		ui_update_disk_entry(i,
 				disk_info->items[i].dev_name,
@@ -1203,7 +1502,7 @@ void ui_update_network_entry(uint8_t entry, bool state, net_dev_type_t type, con
 	lv_label_set_text_fmt(ui_network.entries[entry].stat_lbl, "RX: %s  TX: %s", rx_h, tx_h);
 }
 
-void ui_update_network(const net_info_t *net_info) {
+void ui_update_network_devices(const net_info_t *net_info) {
 	for (uint8_t i = 0; i < net_info->count; i++) {
 		ui_update_network_entry(i,
 				net_info->net_dev[i].state,

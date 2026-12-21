@@ -32,11 +32,13 @@ class SysMonDaemon:
         self.stop_event = threading.Event()
         self.rx_thread: threading.Thread | None = None
         self.cpu_thread: threading.Thread | None = None
+        self.internet_connection_thread: threading.Thread | None = None
         self.cores_usage: list[int] | None = None
         self.last_slow_time = 0.0
         self.slow_interval = SLOW_PACKET_INTERVAL
         self.tx = 0
         self.rx = 0
+        self.internet_connection = False
         self.volcontrol = SoundControl()
 
     def handle_tlv_packet(self, tag: int, payload: bytes) -> None:
@@ -93,11 +95,21 @@ class SysMonDaemon:
             self.cores_usage = SysInfo.get_cpu_cores_usage()
             self.stop_event.wait(1.0)
 
+    def _internet_connection_check(self):
+        while not self.stop_event.is_set():
+            status = SysInfo.check_internet(timeout=1.0)
+            if status != self.internet_connection:
+                self.internet_connection = status
+                self.last_slow_time = 0.0
+            self.stop_event.wait(1.0)
+
     def _start_workers(self) -> None:
         self.cpu_thread = threading.Thread(target=self._cpu_usage_loop, daemon=True)
         self.rx_thread = threading.Thread(target=self._receive_loop, daemon=True)
+        self.internet_connection_thread = threading.Thread(target=self._internet_connection_check, daemon=True)
         self.cpu_thread.start()
         self.rx_thread.start()
+        self.internet_connection_thread.start()
 
     def make_packet(self) -> bytes:
         now = time.monotonic()
@@ -136,6 +148,7 @@ class SysMonDaemon:
                     "host": f"{SysInfo.whoami()}@{SysInfo.hostname()} ({SysInfo.get_arch()})",
                     "os": SysInfo.get_os_name(),
                     "kernel": SysInfo.get_kernel_version(),
+                    "internet": "Yes" if self.internet_connection else "No",
                     "main": " ".join(filter(None, (
                         SysInfo.dmidecode("-s baseboard-manufacturer"),
                         SysInfo.dmidecode("-s baseboard-product-name"),
@@ -181,7 +194,7 @@ class SysMonDaemon:
 
     def shutdown(self) -> None:
         self.stop_event.set()
-        for worker in (self.rx_thread, self.cpu_thread):
+        for worker in (self.rx_thread, self.cpu_thread, self.internet_connection_thread):
             if worker and worker.is_alive():
                 worker.join(timeout=1.0)
         self.transport.close()

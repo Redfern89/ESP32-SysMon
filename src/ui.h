@@ -51,14 +51,15 @@
 #endif
 
 #define TABS_SKEW_PX  25
-#define TAB_SYS_INFO  0
-#define TAB_CPU       1
-#define TAB_RAM       2
-#define TAB_SENSORS   3
-#define TAB_DISKS     4
-#define TAB_NETWORK   5
-#define TAB_CONTROL   6
-#define DEFAULT_TAB   TAB_SYS_INFO
+#define TAB_MAIN      0
+#define TAB_SYS_INFO  1
+#define TAB_CPU       2
+#define TAB_RAM       3
+#define TAB_SENSORS   4
+#define TAB_DISKS     5
+#define TAB_NETWORK   6
+#define TAB_CONTROL   7
+#define DEFAULT_TAB   TAB_MAIN
 
 LV_IMAGE_DECLARE(cpu64);
 LV_IMAGE_DECLARE(chip64);
@@ -101,6 +102,51 @@ typedef struct {
 	lv_obj_t *alert;
 	tab_btn_t tabs[10];
 } ui_global_t;
+
+//typedef struct {
+//	lv_obj_t *card;
+//	lv_obj_t *arc;
+//	lv_obj_t *perc_lbl;
+//	lv_obj_t *title_lbl;
+//	lv_obj_t *icon;
+//} ui_dashboard_metric_card_t;
+//
+//typedef struct {
+//	lv_obj_t *card;
+//	lv_obj_t *sensor_lbl;
+//	lv_obj_t *icon;
+//	lv_obj_t *bar;
+//	lv_obj_t *val_lbl;
+//} ui_dashboard_temp_card_t;
+//
+//typedef struct {
+//	lv_obj_t *card;
+//	lv_obj_t *title_lbl;
+//	lv_obj_t *val_lbl;
+//	lv_obj_t *led;
+//} ui_dashboard_simple_card;
+//
+//typedef struct {
+//	ui_dashboard_metric_card_t metric_cards[2];
+//	ui_dashboard_temp_card_t temp_card;
+//	ui_dashboard_simple_card simple_cards[2];
+//} ui_dashboard_new_t;
+
+typedef struct {
+	lv_obj_t *cpu_icon;
+    lv_obj_t *cpu_arc;
+    lv_obj_t *cpu_lbl;
+    lv_obj_t *ram_arc;
+	lv_obj_t *ram_icon;
+    lv_obj_t *ram_lbl;
+	lv_obj_t *temp_label;
+    lv_obj_t *temp_bar;
+    lv_obj_t *temp_lbl;
+    lv_obj_t *uptime_lbl;
+    lv_obj_t *net_led;
+    lv_obj_t *net_lbl;
+	char last_temp_sensor[24];
+} ui_dashboard_t;
 
 typedef struct {
 	lv_obj_t *key_lbl;
@@ -216,7 +262,7 @@ extern void ui_set_online(const char *port);
 // ==========================================
 // Основная вкладка / Main
 // ==========================================
-//extern void ui_main_init_tab(void);
+extern void ui_main_init_tab(void);
 
 // ==========================================
 // Основная информация (Ssytem Info / PC Info)
@@ -262,7 +308,7 @@ extern void ui_update_temperature(const temp_info_t *temp_info);
 extern void ui_disks_init_tab(const disk_info_t *disk_info);
 extern void ui_create_disks_entries(uint8_t disks_count);
 extern void ui_update_disk_entry(uint8_t entry, const char *name, const char *label, const char *mnt, uint64_t total, uint64_t avail, uint64_t used, uint8_t usage, uint8_t rota_flag, uint8_t hotplug_flag);
-extern void ui_update_disk(disk_info_t *disk_info);
+extern void ui_update_disks(disk_info_t *disk_info);
 
 // ==========================================
 // Сеть (Networks)
@@ -270,6 +316,6 @@ extern void ui_update_disk(disk_info_t *disk_info);
 extern void ui_networks_init_tab(const net_info_t *net_info);
 extern void ui_create_networks_entries(uint8_t net_devices_count);
 extern void ui_update_network_entry(uint8_t entry, bool state, net_dev_type_t type, const char *ifname, const uint8_t mac[6], const uint8_t ipv4[4], uint64_t rx, uint64_t tx, const char *ssid, int8_t signal);
-extern void ui_update_network(const net_info_t *net_info);
+extern void ui_update_network_devices(const net_info_t *net_info);
 
 #endif /* UI_H_ */
