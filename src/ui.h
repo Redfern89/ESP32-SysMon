@@ -17,6 +17,7 @@
 #include "esp_lvgl_port.h"
 #include "misc.h"
 #include "proto.h"
+#include "esp_app_desc.h"
 
 #define CYBERPUNK_THEME
 
@@ -59,7 +60,8 @@
 #define TAB_DISKS     5
 #define TAB_NETWORK   6
 #define TAB_CONTROL   7
-#define DEFAULT_TAB   TAB_MAIN
+#define TAB_ABOUT     8
+#define DEFAULT_TAB   TAB_ABOUT
 
 LV_IMAGE_DECLARE(cpu64);
 LV_IMAGE_DECLARE(chip64);
@@ -77,6 +79,8 @@ LV_IMAGE_DECLARE(wifi64_10);
 LV_IMAGE_DECLARE(wifi64_50);
 LV_IMAGE_DECLARE(wifi64_80);
 LV_IMAGE_DECLARE(wifi64_100);
+
+LV_FONT_DECLARE(monospacereg_14);
 
 typedef enum {
 	UI_ALERT_INFO,
@@ -319,5 +323,10 @@ extern void ui_networks_init_tab(const net_info_t *net_info);
 extern void ui_create_networks_entries(uint8_t net_devices_count);
 extern void ui_update_network_entry(uint8_t entry, bool state, net_dev_type_t type, const char *ifname, const uint8_t mac[6], const uint8_t ipv4[4], uint64_t rx, uint64_t tx, uint64_t rx_speed, uint64_t tx_speed, const char *ssid, int8_t signal);
 extern void ui_update_network_devices(const net_info_t *net_info);
+
+// ==========================================
+// коротко о ... (About)
+// ==========================================
+extern void ui_about_init_tab(void);
 
 #endif /* UI_H_ */

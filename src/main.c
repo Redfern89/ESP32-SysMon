@@ -47,8 +47,8 @@ void app_main() {
 		ui_create_header(scr);
 		ui_tabs_init(scr);
 		ui_create_offline_tabs_content();
-		
-		ui_create_alert(scr, 350, 190, "Information", "Welcome to PC system monitor!", UI_ALERT_INFO);
+
+		ui_about_init_tab();
 
     	lvgl_port_unlock();
 	}
