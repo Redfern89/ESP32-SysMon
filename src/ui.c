@@ -132,6 +132,7 @@ void ui_create_offline_tabs_content(void) {
         lv_obj_set_style_text_font(offline_label, &lv_font_montserrat_18, 0);
         lv_obj_center(offline_label);
     }
+    ui_about_init_tab();
 }
 
 void ui_create_header(lv_obj_t *parent) {
@@ -1240,7 +1241,7 @@ void ui_create_disks_entries(uint8_t disks_count) {
     const int area_w = 460;
     const int gap_x = 4;
     const int gap_y = 8;
-    const int row_h = 98; // увеличено с 84, чтобы поместилась строка R/W Rate
+    const int row_h = 98;
     const int content_x = 64;
 
     ui_disk.count = disks_count;
@@ -1603,13 +1604,14 @@ void ui_about_init_tab(void) {
 
     const char *specs[] = {
         "MCU:     ESP32-S3",
-        "DISPLAY: ILI9488 4.0\"",
-        "PROTO:   USB TLV 115k",
-        "UI LIB:  LVGL v9",
-        "FW VER:  v0.1.0",
+        "DISPLAY: ILI9488 (+xpt2046)",
+        "PROTO:   USB TLV 1k/115200",
+        "UI LIB:  LVGL v----",
+        "FW VER:  v----",
         "GIT: Redfern89/ESP32-SysMon"
     };
 
+    const char *version = esp_app_get_description()->version;
     const uint8_t specs_size = sizeof(specs) / sizeof(specs[0]);
 
     for (int i = 0; i < specs_size; i++) {
@@ -1617,6 +1619,9 @@ void ui_about_init_tab(void) {
         lv_label_set_text(specs_lbl, specs[i]);
         lv_obj_set_style_text_color(specs_lbl, i < 5 ? UI_COL_TEXT_MAIN : UI_COL_WARN_ACCENT, 0);
         lv_obj_set_style_text_font(specs_lbl, &monospacereg_14, 0);
+
+        if (i == 3) lv_label_set_text_fmt(specs_lbl, "UI LIB:  LVGL v%d.%d.%d", LVGL_VERSION_MAJOR, LVGL_VERSION_MINOR, LVGL_VERSION_PATCH);
+        if (i == 4) lv_label_set_text_fmt(specs_lbl, "FW VER:  v%s", version);
     }
 
 

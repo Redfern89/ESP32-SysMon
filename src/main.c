@@ -48,8 +48,6 @@ void app_main() {
 		ui_tabs_init(scr);
 		ui_create_offline_tabs_content();
 
-		ui_about_init_tab();
-
     	lvgl_port_unlock();
 	}
 

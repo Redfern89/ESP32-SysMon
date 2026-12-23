@@ -61,7 +61,7 @@
 #define TAB_NETWORK   6
 #define TAB_CONTROL   7
 #define TAB_ABOUT     8
-#define DEFAULT_TAB   TAB_ABOUT
+#define DEFAULT_TAB   TAB_MAIN
 
 LV_IMAGE_DECLARE(cpu64);
 LV_IMAGE_DECLARE(chip64);
