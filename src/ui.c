@@ -12,7 +12,7 @@
 #include "ui.h"
 
 static tab_btn_t tabs[] = {
-	{ .text = "MAIN DASHBOARD",  .w = 210,  .h = 35, .active = true  },
+	{ .text = "DASHBOARD",       .w = 160,  .h = 35, .active = true  },
 	{ .text = "SYSTEM INFO",     .w = 160,  .h = 35, .active = false },
 	{ .text = "CPU",             .w = 90,   .h = 35, .active = false },
 	{ .text = "RAM",             .w = 90,   .h = 35, .active = false },
@@ -985,6 +985,7 @@ void ui_update_cpu_usage(uint8_t total_usage) {
 	lv_chart_set_next_value(ui_cpu.cpu_chart, ui_cpu.cpu_ser, total_usage);
 	lv_label_set_text_fmt(ui_cpu.cpu_utilization_lbl, "CPU Utilization: %u%%", total_usage);
 	lv_arc_set_value(ui_dashboard.cpu_arc, total_usage);
+	lv_obj_set_style_arc_color(ui_dashboard.cpu_arc, total_usage > 80 ? UI_COL_WARN_ACCENT : UI_COL_ACCENT, LV_PART_INDICATOR);
 	lv_label_set_text_fmt(ui_dashboard.cpu_lbl, "%u%%", total_usage);
 }
 
@@ -1054,6 +1055,7 @@ void ui_update_ram_stats(const ram_stats_t *ram_stats) {
 
 	lv_arc_set_value(ui_dashboard.ram_arc, ram_stats->usage);
 	lv_label_set_text_fmt(ui_dashboard.ram_lbl, "%u%%", ram_stats->usage);
+	lv_obj_set_style_arc_color(ui_dashboard.ram_arc, ram_stats->usage > 80 ? UI_COL_WARN_ACCENT : UI_COL_ACCENT, LV_PART_INDICATOR);
 }
 
 
@@ -1237,7 +1239,7 @@ void ui_create_disks_entries(uint8_t disks_count) {
 	const int area_w = 460;
 	const int gap_x = 4;
 	const int gap_y = 8;
-	const int row_h = 84;
+	const int row_h = 98; // увеличено с 84, чтобы поместилась строка R/W Rate
 	const int content_x = 64;
 
 	ui_disk.count = disks_count;
@@ -1292,11 +1294,11 @@ void ui_create_disks_entries(uint8_t disks_count) {
 		lv_label_set_text(disk_usage_lbl_perc, "0%");
 		lv_obj_set_style_text_color(disk_usage_lbl_perc, UI_COL_TEXT_MUTED, 0);
 		lv_obj_set_style_text_font(disk_usage_lbl_perc, &lv_font_montserrat_14, 0);
-		lv_obj_align(disk_usage_lbl_perc, LV_ALIGN_RIGHT_MID, 0, 2);
+		lv_obj_set_pos(disk_usage_lbl_perc, 390, 26); // привязано к строке с mount point, чтобы не съезжало при смене row_h
 
 		lv_obj_t *disk_usage_bar = lv_bar_create(disk_card_obj);
 		lv_obj_set_size(disk_usage_bar, 374, 12);
-		lv_obj_set_pos(disk_usage_bar, content_x, 52);
+		lv_obj_set_pos(disk_usage_bar, content_x, 50);
 		lv_bar_set_range(disk_usage_bar, 0, 100);
 		lv_bar_set_value(disk_usage_bar, 0, LV_ANIM_OFF);
 		lv_obj_set_style_bg_color(disk_usage_bar, UI_COL_BG, LV_PART_MAIN);
@@ -1307,6 +1309,12 @@ void ui_create_disks_entries(uint8_t disks_count) {
 		lv_obj_set_style_bg_color(disk_usage_bar, UI_COL_ACCENT, LV_PART_INDICATOR);
 		lv_obj_set_style_radius(disk_usage_bar, 5, LV_PART_INDICATOR);
 
+		lv_obj_t *disk_rw_lbl = lv_label_create(disk_card_obj);
+		lv_label_set_text(disk_rw_lbl, "R/W Rate: --");
+		lv_obj_set_style_text_color(disk_rw_lbl, UI_COL_TEXT_MUTED, 0);
+		lv_obj_set_style_text_font(disk_rw_lbl, &lv_font_montserrat_14, 0);
+		lv_obj_set_pos(disk_rw_lbl, content_x, 72);
+
 		ui_disk.disks[i].disk_card_obj = disk_card_obj;
 		ui_disk.disks[i].disk_icon = disk_icon;
 		ui_disk.disks[i].disk_name_lbl = disk_name_lbl;
@@ -1315,13 +1323,16 @@ void ui_create_disks_entries(uint8_t disks_count) {
 		ui_disk.disks[i].disk_mnt_lbl = disk_mnt_lbl;
 		ui_disk.disks[i].disk_usage_lbl_perc = disk_usage_lbl_perc;
 		ui_disk.disks[i].disk_usage_bar = disk_usage_bar;
+		ui_disk.disks[i].disk_rw_lbl = disk_rw_lbl;
 	}
 }
 
-void ui_update_disk_entry(uint8_t entry, const char *name, const char *label, const char *mnt, uint64_t total, uint64_t avail, uint64_t used, uint8_t usage, uint8_t rota_flag, uint8_t hotplug_flag) {
-	char total_h[64];
-	char avail_h[64];
-	char used_h[64];
+void ui_update_disk_entry(uint8_t entry, const char *name, const char *label, const char *mnt, uint64_t total, uint64_t avail, uint64_t used, uint64_t r_rate, uint64_t w_rate, uint8_t usage, uint8_t rota_flag, uint8_t hotplug_flag) {
+	char total_h[10];
+	char avail_h[10];
+	char used_h[10];
+	char r_rate_h[10];
+	char w_rate_h[10];
 
 	if (!rota_flag) {
 		lv_image_set_src(ui_disk.disks[entry].disk_icon, &ssd64);
@@ -1341,6 +1352,8 @@ void ui_update_disk_entry(uint8_t entry, const char *name, const char *label, co
 	format_bytes(total, total_h, sizeof(total_h));
 	format_bytes(avail, avail_h, sizeof(avail_h));
 	format_bytes(used, used_h, sizeof(used_h));
+	format_speed(r_rate, r_rate_h, sizeof(r_rate_h));
+	format_speed(w_rate, w_rate_h, sizeof(w_rate_h));
 
 	lv_label_set_text(ui_disk.disks[entry].disk_name_lbl, name);
 	lv_label_set_text(ui_disk.disks[entry].disk_label_lbl, label);
@@ -1351,6 +1364,8 @@ void ui_update_disk_entry(uint8_t entry, const char *name, const char *label, co
 
 	lv_bar_set_value(ui_disk.disks[entry].disk_usage_bar, usage, LV_ANIM_ON);
 	lv_obj_set_style_bg_color(ui_disk.disks[entry].disk_usage_bar, usage > 80 ? UI_COL_WARN_ACCENT : UI_COL_ACCENT, LV_PART_INDICATOR);
+
+	lv_label_set_text_fmt(ui_disk.disks[entry].disk_rw_lbl, "R/W Rate: %s / %s", r_rate_h, w_rate_h);
 }
 
 void ui_update_disks(disk_info_t *disk_info) {
@@ -1362,6 +1377,8 @@ void ui_update_disks(disk_info_t *disk_info) {
 				disk_info->items[i].total,
 				disk_info->items[i].avail,
 				disk_info->items[i].used,
+				disk_info->items[i].r_rate,
+				disk_info->items[i].w_rate,
 				disk_info->items[i].usage,
 				disk_info->items[i].is_rota_flag,
 				disk_info->items[i].is_hotplug_flag
@@ -1382,7 +1399,7 @@ void ui_create_networks_entries(uint8_t net_devices_count) {
 	const int area_w = 460;
 	const int gap_x = 4;
 	const int gap_y = 8;
-	const int row_h = 84;
+	const int row_h = 98;
 	const int content_x = 70;
 
 	lv_obj_set_scroll_dir(container, LV_DIR_VER);
@@ -1444,6 +1461,12 @@ void ui_create_networks_entries(uint8_t net_devices_count) {
 		lv_obj_set_pos(stat_lbl, content_x, 50);
 		lv_label_set_text(stat_lbl, "RX: --   TX: --");
 
+		lv_obj_t *speed_lbl = lv_label_create(network_card_obj);
+		lv_obj_set_style_text_color(speed_lbl, UI_COL_TEXT_MUTED, 0);
+		lv_obj_set_style_text_font(speed_lbl, &lv_font_montserrat_14, 0);
+		lv_obj_set_pos(speed_lbl, content_x, 70);
+		lv_label_set_text(speed_lbl, "RX/TX Rate: --");
+
 		ui_network.entries[i].network_card_obj = network_card_obj;
 		ui_network.entries[i].icon = icon;
 		ui_network.entries[i].status_dot = status_dot;
@@ -1451,12 +1474,15 @@ void ui_create_networks_entries(uint8_t net_devices_count) {
 		ui_network.entries[i].mac_lbl = mac_lbl;
 		ui_network.entries[i].ip_lbl = ip_lbl;
 		ui_network.entries[i].stat_lbl = stat_lbl;
+		ui_network.entries[i].speed_lbl = speed_lbl;
 	}
 }
 
-void ui_update_network_entry(uint8_t entry, bool state, net_dev_type_t type, const char *ifname, const uint8_t mac[6], const uint8_t ipv4[4], uint64_t rx, uint64_t tx, const char *ssid, int8_t signal) {
+void ui_update_network_entry(uint8_t entry, bool state, net_dev_type_t type, const char *ifname, const uint8_t mac[6], const uint8_t ipv4[4], uint64_t rx, uint64_t tx, uint64_t rx_speed, uint64_t tx_speed, const char *ssid, int8_t signal) {
 	char rx_h[STR_LENGTH];
 	char tx_h[STR_LENGTH];
+	char rx_speed_h[STR_LENGTH];
+	char tx_speed_h[STR_LENGTH];
 	char mac_str[18];
 	char ip_str[16];
 
@@ -1464,6 +1490,8 @@ void ui_update_network_entry(uint8_t entry, bool state, net_dev_type_t type, con
 	long2ip(ipv4, ip_str, sizeof(ip_str));
 	format_bytes(rx, rx_h, sizeof(rx_h));
 	format_bytes(tx, tx_h, sizeof(tx_h));
+	format_speed(rx_speed, rx_speed_h, sizeof(rx_speed_h));
+	format_speed(tx_speed, tx_speed_h, sizeof(tx_speed_h));
 
 	if (state) lv_obj_set_style_bg_color(ui_network.entries[entry].status_dot, UI_COL_ACCENT, 0);
 
@@ -1500,6 +1528,7 @@ void ui_update_network_entry(uint8_t entry, bool state, net_dev_type_t type, con
 	lv_label_set_text_fmt(ui_network.entries[entry].ip_lbl, "IP: %s", ip_str);
 	lv_label_set_text_fmt(ui_network.entries[entry].mac_lbl, "MAC: %s", mac_str);
 	lv_label_set_text_fmt(ui_network.entries[entry].stat_lbl, "RX: %s  TX: %s", rx_h, tx_h);
+	lv_label_set_text_fmt(ui_network.entries[entry].speed_lbl, "RX/TX Rate: %s / %s", rx_speed_h, tx_speed_h);
 }
 
 void ui_update_network_devices(const net_info_t *net_info) {
@@ -1512,6 +1541,8 @@ void ui_update_network_devices(const net_info_t *net_info) {
 				net_info->net_dev[i].ipv4,
 				net_info->net_dev[i].rx,
 				net_info->net_dev[i].tx,
+				net_info->net_dev[i].rx_speed,
+				net_info->net_dev[i].tx_speed,
 				net_info->net_dev[i].wifi_info.ssid,
 				net_info->net_dev[i].wifi_info.signal
 		);

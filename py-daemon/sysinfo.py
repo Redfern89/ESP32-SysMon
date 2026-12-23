@@ -15,12 +15,16 @@ import os
 import re
 import json
 import socket
+import time
 
 from proto import Packer
 from transliterate import translit
 
 class SysInfo:
 	_prev_cpu_stats: list[tuple[int, int]] | None = None
+	_prev_net_stats: dict[str, tuple[int, int, float]] = {}
+	_prev_blk_stats: dict[str, tuple[int, int, float]] = {}
+
 	usages: list = []
 
 	@classmethod
@@ -321,6 +325,18 @@ class SysInfo:
 		}
 
 	@classmethod
+	def get_block_dev_rw(cls, block_dev: str) -> tuple[int, int] | None:
+		data = cls._read_file(f'/sys/class/block/{block_dev}/stat')
+		if not data:
+			return None
+
+		parts = [int(x) for x in data.split()]
+		if len(parts) < 7:
+			return None
+
+		return (parts[2] * 512, parts[6] * 512)
+
+	@classmethod
 	def get_block_devices(cls) -> list | None:
 		devices = []
 		result = cls._run_cmd('df -B1')
@@ -329,17 +345,47 @@ class SysInfo:
 		if not result or not vol_info:
 			return None
 
+		seen_devs = set()
+
 		for line in result.splitlines():
-			if re.match(r'^/dev/(sd|hd|mmcblk|nvme|loop)', line, re.DOTALL):
+			if re.match(r'^/dev/(sd|hd|mmcblk|nvme|loop)', line):
 				parts = line.split(maxsplit=5)
 				block_dev = parts[0]
+				if block_dev in seen_devs:
+					continue
+				seen_devs.add(block_dev)
+
+				dev_name = block_dev.removeprefix('/dev/')
 				vol_data = vol_info.get(block_dev, {})
 				label = vol_data.get('label', '')
 				rota = vol_data.get('rota', False)
 				hotplug = vol_data.get('hotplug', False)
 
+				stats = cls.get_block_dev_rw(dev_name)
+				now = time.monotonic()
+
+				r_rate = 0.0
+				w_rate = 0.0
+
+				if stats is not None:
+					r, w = stats
+					prev = cls._prev_blk_stats.get(dev_name)
+
+					if prev is not None:
+						old_r, old_w, old_time = prev
+						dt = now - old_time
+						if dt > 0:
+							r_diff = r - old_r
+							w_diff = w - old_w
+							if r_diff > 0:
+								r_rate = r_diff / dt
+							if w_diff > 0:
+								w_rate = w_diff / dt
+
+					cls._prev_blk_stats[dev_name] = (r, w, now)
+
 				devices.append({
-					"dev": block_dev.removeprefix('/dev/'),
+					"dev": dev_name,
 					"total": int(parts[1]),
 					"used": int(parts[2]),
 					"avail": int(parts[3]),
@@ -347,10 +393,13 @@ class SysInfo:
 					"usage_perc": int(parts[4].rstrip('%')),
 					"label": label,
 					"rota": rota,
-					"hotplug": hotplug
+					"hotplug": hotplug,
+					"r_rate": int(r_rate),
+					"w_rate": int(w_rate)
 				})
 
 		return devices
+
 
 	'''
 		0 - eth
@@ -408,7 +457,7 @@ class SysInfo:
 		}
 
 	@classmethod
-	def get_net_devices(cls) -> dict:
+	def get_net_devices(cls) -> list[dict]:
 		devices = []
 		result = cls._run_cmd('ip -s -j addr show')
 
@@ -425,12 +474,7 @@ class SysInfo:
 			mac = dev.get('address') or '00:00:00:00:00:00'
 			addr_info = dev.get('addr_info') or []
 
-			ipv4 = None
-			for addr in addr_info:
-				if addr.get('family') == 'inet':
-					ipv4 = addr.get('local')
-					break
-
+			ipv4 = next((a.get('local') for a in addr_info if a.get('family') == 'inet'), None)
 			if not ipv4:
 				continue
 
@@ -438,9 +482,26 @@ class SysInfo:
 			rx_bytes = stats64.get('rx', {}).get('bytes', 0)
 			tx_bytes = stats64.get('tx', {}).get('bytes', 0)
 
-			dev_type = cls.get_net_dev_type(ifname) or 0
-			#wifi_info = self.get_wifi_info(ifname) if dev_type == "wifi" else None
+			now = time.monotonic()
+			prev = cls._prev_net_stats.get(ifname)
 
+			rx_speed = 0.0
+			tx_speed = 0.0
+
+			if prev is not None:
+				old_rx, old_tx, old_time = prev
+				dt = now - old_time
+				if dt > 0:
+					rx_diff = rx_bytes - old_rx
+					tx_diff = tx_bytes - old_tx
+					if rx_diff > 0:
+						rx_speed = rx_diff / dt
+					if tx_diff > 0:
+						tx_speed = tx_diff / dt
+
+			cls._prev_net_stats[ifname] = (rx_bytes, tx_bytes, now)
+
+			dev_type = cls.get_net_dev_type(ifname) or 0
 			ssid = ""
 			signal = 0
 
@@ -458,10 +519,14 @@ class SysInfo:
 				"ipv4": ipv4,
 				"tx": tx_bytes,
 				"rx": rx_bytes,
+				"tx_speed": int(tx_speed),
+				"rx_speed": int(rx_speed),
 				"ssid": ssid,
 				"signal": signal
 			})
+
 		return devices
+
 
 	@classmethod
 	def check_internet(cls, host: str = '8.8.8.8', port: int = 53, timeout: int = 3) -> bool:

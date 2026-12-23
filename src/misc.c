@@ -45,6 +45,25 @@ void format_bytes(uint64_t bytes, char *buf, size_t buf_size) {
     }
 }
 
+void format_speed(uint64_t bytes, char *buf, size_t buf_size) {
+    const char *units[] = {"b/s", "kb/s", "mb/s", "gb/s", "tb/s", "pb/s"};
+    const size_t max_unit = sizeof(units) / sizeof(units[0]) - 1;
+
+    double val = (double)bytes;
+    size_t unit_idx = 0;
+
+    while (val >= 1024.0 && unit_idx < max_unit) {
+        val /= 1024.0;
+        unit_idx++;
+    }
+
+    if (unit_idx == 0) {
+        snprintf(buf, buf_size, "%llu %s", (unsigned long long)bytes, units[unit_idx]);
+    } else {
+        snprintf(buf, buf_size, "%.1f %s", val, units[unit_idx]);
+    }
+}
+
 void bin2mac(const uint8_t mac[6], char *buf, size_t buf_size) {
     snprintf(buf, buf_size, "%02X:%02X:%02X:%02X:%02X:%02X", mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
 }

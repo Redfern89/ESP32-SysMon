@@ -190,9 +190,11 @@ class Packer:
 			packet.extend(cls.pack_str_easy(item['dev']))
 			packet.extend(cls.pack_str_easy(item['mnt']))
 			packet.extend(cls.pack_str_easy(item['label']))
-			packet.extend(struct.pack(">Q", item['total']))
-			packet.extend(struct.pack(">Q", item['used']))
+			packet.extend(struct.pack(">Q", item['total'])) # total
+			packet.extend(struct.pack(">Q", item['used']))  # used
 			packet.extend(struct.pack(">Q", item['avail']))
+			packet.extend(struct.pack(">Q", item['r_rate']))
+			packet.extend(struct.pack(">Q", item['w_rate']))
 
 		return cls.pack_tlv(cls.TLV_DISKS_INFO_TAG, bytes(packet))
 
@@ -211,6 +213,8 @@ class Packer:
 			packet.extend(cls.ip2long(item['ipv4']))
 			packet.extend(struct.pack(">Q", item['rx']))
 			packet.extend(struct.pack(">Q", item['tx']))
+			packet.extend(struct.pack(">Q", item['rx_speed']))
+			packet.extend(struct.pack(">Q", item['tx_speed']))
 			packet.extend(cls.pack_str_easy(item['ssid']))
 			packet.extend(struct.pack(">b", item['signal']))
 

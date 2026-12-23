@@ -220,6 +220,7 @@ typedef struct {
 	lv_obj_t *disk_usage_lbl_perc;
 	lv_obj_t *disk_size_lbl;
 	lv_obj_t *disk_usage_bar;
+	lv_obj_t *disk_rw_lbl;
 	lv_obj_t *disk_icon;
 } ui_disk_entry_t;
 
@@ -236,6 +237,7 @@ typedef struct {
 	lv_obj_t *ip_lbl;
 	lv_obj_t *mac_lbl;
 	lv_obj_t *stat_lbl;
+	lv_obj_t *speed_lbl;
 	lv_obj_t *ssid_lbl;
 } ui_network_entry_t;
 
@@ -307,7 +309,7 @@ extern void ui_update_temperature(const temp_info_t *temp_info);
 // ==========================================
 extern void ui_disks_init_tab(const disk_info_t *disk_info);
 extern void ui_create_disks_entries(uint8_t disks_count);
-extern void ui_update_disk_entry(uint8_t entry, const char *name, const char *label, const char *mnt, uint64_t total, uint64_t avail, uint64_t used, uint8_t usage, uint8_t rota_flag, uint8_t hotplug_flag);
+extern void ui_update_disk_entry(uint8_t entry, const char *name, const char *label, const char *mnt, uint64_t total, uint64_t avail, uint64_t used, uint64_t r_rate, uint64_t w_rate, uint8_t usage, uint8_t rota_flag, uint8_t hotplug_flag);
 extern void ui_update_disks(disk_info_t *disk_info);
 
 // ==========================================
@@ -315,7 +317,7 @@ extern void ui_update_disks(disk_info_t *disk_info);
 // ==========================================
 extern void ui_networks_init_tab(const net_info_t *net_info);
 extern void ui_create_networks_entries(uint8_t net_devices_count);
-extern void ui_update_network_entry(uint8_t entry, bool state, net_dev_type_t type, const char *ifname, const uint8_t mac[6], const uint8_t ipv4[4], uint64_t rx, uint64_t tx, const char *ssid, int8_t signal);
+extern void ui_update_network_entry(uint8_t entry, bool state, net_dev_type_t type, const char *ifname, const uint8_t mac[6], const uint8_t ipv4[4], uint64_t rx, uint64_t tx, uint64_t rx_speed, uint64_t tx_speed, const char *ssid, int8_t signal);
 extern void ui_update_network_devices(const net_info_t *net_info);
 
 #endif /* UI_H_ */

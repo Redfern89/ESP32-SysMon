@@ -394,6 +394,8 @@ bool parse_disks_info(const tlv_packet_t *pkt, disk_info_t *data) {
 		if (!tlv_read_u64_entry(pkt, &offset, &disk_entry->total)) return false;
 		if (!tlv_read_u64_entry(pkt, &offset, &disk_entry->used)) return false;
 		if (!tlv_read_u64_entry(pkt, &offset, &disk_entry->avail)) return false;
+		if (!tlv_read_u64_entry(pkt, &offset, &disk_entry->r_rate)) return false;
+		if (!tlv_read_u64_entry(pkt, &offset, &disk_entry->w_rate)) return false;
 
 		uint64_t used = (disk_entry->total >= disk_entry->avail) ? (disk_entry->total - disk_entry->avail) : 0;
 		disk_entry->usage = (disk_entry->total > 0) ? (uint8_t)((used * 100) / disk_entry->total) : 0;
@@ -421,6 +423,8 @@ bool parse_net_info(const tlv_packet_t *pkt, net_info_t *data) {
 		if (!tlv_copy_ip_entry(pkt, &offset, net_entry->ipv4)) return false;
 		if (!tlv_read_u64_entry(pkt, &offset, &net_entry->rx)) return false;
 		if (!tlv_read_u64_entry(pkt, &offset, &net_entry->tx)) return false;
+		if (!tlv_read_u64_entry(pkt, &offset, &net_entry->rx_speed)) return false;
+		if (!tlv_read_u64_entry(pkt, &offset, &net_entry->tx_speed)) return false;
 		if (!tlv_copy_str_entry(pkt, &offset, net_entry->wifi_info.ssid, sizeof(net_entry->wifi_info.ssid))) return false;
 		if (!tlv_read_i8_entry(pkt, &offset, &net_entry->wifi_info.signal)) return false;
 

@@ -162,6 +162,8 @@ typedef struct {
 	uint64_t used;
 	uint64_t avail;
 	uint8_t usage;
+	uint64_t r_rate;
+	uint64_t w_rate;
 } disk_entry_t;
 
 typedef struct {
@@ -190,6 +192,8 @@ typedef struct {
 	uint8_t ipv4[4];
 	uint64_t rx;
 	uint64_t tx;
+	uint64_t rx_speed;
+	uint64_t tx_speed;
 	wifi_info_t wifi_info;
 } net_entry_t;
 
