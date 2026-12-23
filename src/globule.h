@@ -19,22 +19,6 @@
 #define UART_BAUD_RATE   115200
 #define BUF_SIZE         1024
 
-#define PIN_NUM_SCLK     12
-#define PIN_NUM_MOSI     11
-#define PIN_NUM_MISO     17
-#define PIN_NUM_CS       10
-#define PIN_NUM_DC       9
-#define PIN_NUM_RST      14
-#define PIN_NUM_BK_LIGHT 13
-
-#define LCD_HOST         SPI2_HOST
-#define LCD_H_RES        480
-#define LCD_V_RES        320
-#define LCD_BUF_LINES    40
-
-#define TOUCH_CS_PIN     GPIO_NUM_21
-#define TOUCH_IRQ_PIN    GPIO_NUM_NC
-
 #define RX_TIMEOUT       5000000
 #define RX_BUFFER_SIZE   1024
 #define STR_LENGTH       128

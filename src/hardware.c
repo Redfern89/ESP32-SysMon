@@ -13,8 +13,8 @@
 
 void init_usb_serial(void) {
 	usb_serial_jtag_driver_config_t usb_config = {
-		.rx_buffer_size = 1024,
-		.tx_buffer_size = 1024,
+		.rx_buffer_size = BUF_SIZE,
+		.tx_buffer_size = BUF_SIZE,
 	};
 	ESP_ERROR_CHECK(usb_serial_jtag_driver_install(&usb_config));
 	
@@ -63,7 +63,7 @@ lv_disp_t *init_display(void) {
 	ESP_ERROR_CHECK(esp_lcd_panel_disp_on_off(panel_handle, true));
 
 	lvgl_port_cfg_t lvgl_cfg = ESP_LVGL_PORT_INIT_CONFIG();
-	lvgl_cfg.task_stack = 12228;
+	lvgl_cfg.task_stack = LVGL_TASK_STACK;
 	lvgl_cfg.task_affinity = 1;
 	ESP_ERROR_CHECK(lvgl_port_init(&lvgl_cfg));
 
@@ -85,7 +85,6 @@ lv_disp_t *init_display(void) {
 			.buff_dma = true,
 		}
 	};
-	//lv_disp_t *disp = lvgl_port_add_disp(&disp_cfg);
     return lvgl_port_add_disp(&disp_cfg);
 }
 
@@ -97,8 +96,8 @@ void xpt2046_touch_init(lv_display_t *disp) {
     ESP_ERROR_CHECK(esp_lcd_new_panel_io_spi((esp_lcd_spi_bus_handle_t)SPI2_HOST, &tp_io_config, &tp_io_handle));
 
     esp_lcd_touch_config_t tp_cfg = {
-        .x_max = 320,
-        .y_max = 480,
+        .x_max = LCD_V_RES,
+        .y_max = LCD_H_RES,
         .rst_gpio_num = GPIO_NUM_NC,
         .int_gpio_num = TOUCH_IRQ_PIN,
         .flags = {

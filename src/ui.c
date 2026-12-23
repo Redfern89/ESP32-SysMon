@@ -1623,6 +1623,4 @@ void ui_about_init_tab(void) {
         if (i == 3) lv_label_set_text_fmt(specs_lbl, "UI LIB:  LVGL v%d.%d.%d", LVGL_VERSION_MAJOR, LVGL_VERSION_MINOR, LVGL_VERSION_PATCH);
         if (i == 4) lv_label_set_text_fmt(specs_lbl, "FW VER:  v%s", version);
     }
-
-
 }
