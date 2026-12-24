@@ -13,6 +13,7 @@
 #define UI_H_
 
 #include "globule.h"
+#include "hardware.h"
 #include "lvgl.h"
 #include "esp_lvgl_port.h"
 #include "misc.h"
@@ -30,7 +31,7 @@
 #define UI_COL_TEXT_MUTED  lv_color_hex(0x8B949E)
 #define UI_COL_TEXT_DARK   lv_color_hex(0x050814)
 #define UI_COL_CARD_BG     lv_color_hex(0x161b22)
-#define UI_COL_CARD_BORDER lv_color_hex(0x30363D)
+#define UI_COL_CARD_BORDER lv_color_hex(0xc7c6c5)
 
 /* Альтернативный цвет. Тоже прикольный. Оставлю пока сдесь */
 #ifndef UI_COL_ACCENT
@@ -81,6 +82,7 @@ LV_IMAGE_DECLARE(wifi64_80);
 LV_IMAGE_DECLARE(wifi64_100);
 
 LV_FONT_DECLARE(monospacereg_14);
+LV_FONT_DECLARE(monospacereg_16);
 
 typedef enum {
 	UI_ALERT_INFO,

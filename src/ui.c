@@ -123,7 +123,7 @@ void ui_create_offline_tabs_content(void) {
         lv_obj_set_style_radius(offline_box, 5, 0);
         lv_obj_set_scrollbar_mode(offline_box, LV_SCROLLBAR_MODE_OFF);
         lv_obj_set_scrollable(offline_box, false);
-        lv_obj_set_size(offline_box, 470, 240);
+        lv_obj_set_size(offline_box, LCD_H_RES - 10, 240);
         lv_obj_center(offline_box);
 
         lv_obj_t *offline_label = lv_label_create(offline_box);
@@ -570,13 +570,13 @@ void ui_create_sysinfo_key_vals(uint8_t entry, uint8_t count) {
         lv_obj_t *key_lbl = lv_label_create(row);
         lv_obj_set_width(key_lbl, 110);
         lv_obj_set_style_text_color(key_lbl, UI_COL_TEXT_MUTED, 0);
-        lv_obj_set_style_text_font(key_lbl, &lv_font_montserrat_16, 0);
+        lv_obj_set_style_text_font(key_lbl, &monospacereg_16, 0);
         lv_label_set_text(key_lbl, "--");
 
         lv_obj_t *val_lbl = lv_label_create(row);
         lv_obj_set_flex_grow(val_lbl, 1);
         lv_obj_set_style_text_color(val_lbl, UI_COL_TEXT_MAIN, 0);
-        lv_obj_set_style_text_font(val_lbl, &lv_font_montserrat_16, 0);
+        lv_obj_set_style_text_font(val_lbl, &monospacereg_16, 0);
         lv_label_set_text(val_lbl, "--");
 
         ui_main_info.info_entries[entry].key_val_entries[i].key_lbl = key_lbl;
@@ -707,6 +707,7 @@ lv_obj_t *container = tabs[TAB_CPU].container;
     lv_obj_set_style_border_width(ui_cpu.cores_load_grid, 0, 0);
     lv_obj_set_style_pad_all(ui_cpu.cores_load_grid, 0, 0);
     lv_obj_set_style_pad_right(ui_cpu.cores_load_grid, 8, 0);
+    lv_obj_set_scroll_dir(ui_cpu.cores_load_grid, LV_DIR_VER);
 
     ui_create_cpu_cores_grid(ui_cpu.cores_load_grid, cpu_info->cores_count);
 }
@@ -872,7 +873,7 @@ void ui_tab_control_init(void) {
 
 void ui_create_cpu_chart(lv_obj_t *parent, const char *cpu_name) {
     ui_cpu.cpu_chart = lv_chart_create(parent);
-    lv_obj_set_size(ui_cpu.cpu_chart, 475, 135);
+    lv_obj_set_size(ui_cpu.cpu_chart, LCD_H_RES -5, 135);
     lv_obj_set_pos(ui_cpu.cpu_chart, 2, 110);
 
     lv_obj_set_style_bg_color(ui_cpu.cpu_chart, UI_COL_BG, LV_PART_MAIN);
@@ -884,10 +885,12 @@ void ui_create_cpu_chart(lv_obj_t *parent, const char *cpu_name) {
     lv_chart_set_range(ui_cpu.cpu_chart, LV_CHART_AXIS_PRIMARY_Y, 0, 100);
     lv_obj_set_style_pad_column(ui_cpu.cpu_chart, -2, LV_PART_MAIN);
     lv_obj_set_style_pad_all(ui_cpu.cpu_chart, 0, LV_PART_MAIN);
-    lv_obj_set_style_pad_bottom(ui_cpu.cpu_chart, -2, LV_PART_MAIN);
+    lv_obj_set_style_pad_bottom(ui_cpu.cpu_chart, 0, LV_PART_MAIN);
     ui_cpu.cpu_ser = lv_chart_add_series(ui_cpu.cpu_chart, lv_palette_main(LV_PALETTE_GREEN), LV_CHART_AXIS_PRIMARY_Y);
+    //ui_cpu.cpu_ser = lv_chart_add_series(ui_cpu.cpu_chart, UI_COL_ACCENT, LV_CHART_AXIS_PRIMARY_Y);
     lv_chart_set_all_value(ui_cpu.cpu_chart, ui_cpu.cpu_ser, 0);
     lv_obj_set_style_border_color(ui_cpu.cpu_chart, UI_COL_CARD_BORDER, 0);
+    lv_obj_set_style_line_color(ui_cpu.cpu_chart, UI_COL_CARD_BORDER, LV_PART_MAIN);
 
     ui_cpu.cpu_utilization_lbl = lv_label_create(ui_cpu.cpu_chart);
     lv_obj_align(ui_cpu.cpu_utilization_lbl, LV_ALIGN_TOP_LEFT, 2, 2);
@@ -908,8 +911,9 @@ void ui_create_cpu_chart(lv_obj_t *parent, const char *cpu_name) {
 void ui_create_cpu_cores_grid(lv_obj_t *parent, uint8_t count) {
     ui_cpu.cores_count = count;
     
-    int cols = (count > 4) ? 2 : 1;
-    const int area_w = 460;
+    int cols = (count > 2) ? 2 : 1;
+    const int offset_x = 5;
+    const int area_w = LCD_H_RES - 10;
     const int gap_x = 10;
     const int gap_y = 6;
     const int row_h = 48;
@@ -920,7 +924,7 @@ void ui_create_cpu_cores_grid(lv_obj_t *parent, uint8_t count) {
         int col = i % cols;
         int row = i / cols;
 
-        int x = col * (col_w + gap_x);
+        int x = offset_x + col * (col_w + gap_x);
         int y = row * (row_h + gap_y);
 
         lv_obj_t *row_cont = lv_obj_create(parent);
@@ -1026,14 +1030,17 @@ void ui_create_ram_chart(lv_obj_t *parent) {
     ui_ram.ram_ser = lv_chart_add_series(ui_ram.ram_chart, lv_palette_main(LV_PALETTE_GREEN), LV_CHART_AXIS_PRIMARY_Y);
     lv_chart_set_all_value(ui_ram.ram_chart, ui_ram.ram_ser, 0);
     lv_obj_set_style_border_color(ui_ram.ram_chart, UI_COL_CARD_BORDER, 0);
+    lv_obj_set_style_line_color(ui_ram.ram_chart, UI_COL_CARD_BORDER, LV_PART_MAIN);
+    lv_obj_set_style_line_dash_width(ui_ram.ram_chart, 4, LV_PART_MAIN);
+    lv_obj_set_style_line_dash_gap(ui_ram.ram_chart, 4, LV_PART_MAIN);
 
     ui_ram.ram_utilization_lbl = lv_label_create(ui_ram.ram_chart);
     lv_obj_align(ui_ram.ram_utilization_lbl, LV_ALIGN_TOP_LEFT, 2, 2);
     lv_label_set_text(ui_ram.ram_utilization_lbl, "Memory utilization: --%");
     lv_obj_set_style_text_color(ui_ram.ram_utilization_lbl, UI_COL_WARN_ACCENT, 0);
     lv_obj_set_style_text_font(ui_ram.ram_utilization_lbl, &lv_font_unscii_16, 0);
-    lv_obj_set_style_line_dash_width(ui_ram.ram_chart, 4, LV_PART_MAIN);
-    lv_obj_set_style_line_dash_gap(ui_ram.ram_chart, 4, LV_PART_MAIN);
+    lv_obj_set_pos(ui_ram.ram_utilization_lbl, 10, 5);
+
 }
 
 void ui_update_ram_stats(const ram_stats_t *ram_stats) {
@@ -1073,7 +1080,7 @@ void ui_create_temperature_entries(uint8_t count) {
     lv_obj_set_style_pad_ver(parent, 8, 0);
 
     ui_temp.sensors_count = count;
-    int32_t row_w = 470;
+    int32_t row_w = LCD_H_RES - 10;
 
     for (uint8_t i = 0; i < count; i++) {
         lv_obj_t *entry_obj = lv_obj_create(parent);
@@ -1507,13 +1514,13 @@ void ui_update_network_entry(uint8_t entry, bool state, net_dev_type_t type, con
         } else {
             lv_image_set_src(ui_network.entries[entry].icon, &wifi64_100); // отличный (-1 .. -55 dBm)
         }
-        lv_obj_set_size(ui_network.entries[entry].network_card_obj, 460, 105);
+        lv_obj_set_size(ui_network.entries[entry].network_card_obj, 460, 115);
 
         if (ui_network.entries[entry].ssid_lbl == NULL) {
             ui_network.entries[entry].ssid_lbl = lv_label_create(ui_network.entries[entry].network_card_obj);
             lv_obj_set_style_text_color(ui_network.entries[entry].ssid_lbl, UI_COL_ACCENT, 0);
             lv_obj_set_style_text_font(ui_network.entries[entry].ssid_lbl, &lv_font_montserrat_16, 0);
-            lv_obj_set_pos(ui_network.entries[entry].ssid_lbl, 0, 72);
+            lv_obj_set_pos(ui_network.entries[entry].ssid_lbl, 0, 85);
         }
         if (ssid != NULL && ssid[0] != '\0') {
             lv_label_set_text_fmt(ui_network.entries[entry].ssid_lbl, LV_SYMBOL_WIFI " SSID: %s, signal: %d dBm", ssid, signal);
