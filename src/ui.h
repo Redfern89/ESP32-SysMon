@@ -297,6 +297,7 @@ extern void ui_update_cpu(const cpu_info_t *cpu_info);
 // Оперативная память (RAM)
 // ==========================================
 extern void ui_ram_init_tab(void);
+extern void ui_create_ram_stats(lv_obj_t *parent);
 extern void ui_create_ram_chart(lv_obj_t *parent);
 extern void ui_update_ram_stats(const ram_stats_t *ram_stats);
 

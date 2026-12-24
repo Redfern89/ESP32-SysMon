@@ -60,7 +60,7 @@ void app_main() {
 					rx_last_time = esp_timer_get_time();
 					if (!is_online) {
 						is_online = true;
-						ui_delete_alert();
+						//ui_delete_alert();
 						ui_tab_control_init();
 						ui_main_init_tab();
 					}
@@ -137,7 +137,7 @@ void app_main() {
 				ui_clean_cpu_cores();
 				ui_create_offline_tabs_content();
 
-				ui_create_alert(scr, 350, 140, "OFFLINE", "You are offline!", UI_ALERT_DANGER);
+				//ui_create_alert(scr, 350, 140, "OFFLINE", "You are offline!", UI_ALERT_DANGER);
 
 				lvgl_port_unlock();
 			}

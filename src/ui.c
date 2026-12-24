@@ -716,7 +716,12 @@ void ui_ram_init_tab(void) {
     lv_obj_t *container = tabs[TAB_RAM].container; 
     lv_obj_clean(container);
 
-    ui_ram.ram_stats_container = lv_obj_create(container);
+    ui_create_ram_stats(container);
+    ui_create_ram_chart(container);
+}
+
+void ui_create_ram_stats(lv_obj_t *parent) {
+    ui_ram.ram_stats_container = lv_obj_create(parent);
     lv_obj_set_size(ui_ram.ram_stats_container, 480, 105);
     lv_obj_set_pos(ui_ram.ram_stats_container, 0, 0);
     lv_obj_set_style_bg_opa(ui_ram.ram_stats_container, LV_OPA_TRANSP, 0);
@@ -732,27 +737,31 @@ void ui_ram_init_tab(void) {
     const int right_x = 80;
     const int right_w = 375;
 
+    // 1-я строка столбика (y = 0)
     lv_obj_t *lbl_used = lv_label_create(ui_ram.ram_stats_container);
     lv_label_set_text(lbl_used, "Total: 0.0 GB");
     lv_obj_set_style_text_color(lbl_used, UI_COL_ACCENT, 0);
     lv_obj_set_style_text_font(lbl_used, &lv_font_montserrat_16, 0);
-    lv_obj_set_pos(lbl_used, right_x, 12);
+    lv_obj_set_pos(lbl_used, right_x, 0);
 
+    // 2-я строка столбика (y = 21)
     lv_obj_t *lbl_free = lv_label_create(ui_ram.ram_stats_container);
     lv_label_set_text(lbl_free, "Free: 0.0 GB");
     lv_obj_set_style_text_color(lbl_free, UI_COL_TEXT_MAIN, 0);
     lv_obj_set_style_text_font(lbl_free, &lv_font_montserrat_16, 0);
-    lv_obj_set_pos(lbl_free, right_x + 130, 12);
+    lv_obj_set_pos(lbl_free, right_x, 21);
 
+    // 3-я строка столбика (y = 42)
     lv_obj_t *lbl_avail = lv_label_create(ui_ram.ram_stats_container);
     lv_label_set_text(lbl_avail, "Avail: 0.0 GB");
     lv_obj_set_style_text_color(lbl_avail, UI_COL_TEXT_MUTED, 0);
     lv_obj_set_style_text_font(lbl_avail, &lv_font_montserrat_16, 0);
-    lv_obj_set_pos(lbl_avail, right_x + 255, 12);
+    lv_obj_set_pos(lbl_avail, right_x, 42);
 
+    // Прогресс-бар сразу под столбиком (y = 66, высота 16 -> нижний край на 82 из 85)
     lv_obj_t *ram_bar = lv_bar_create(ui_ram.ram_stats_container);
-    lv_obj_set_size(ram_bar, right_w, 18);
-    lv_obj_set_pos(ram_bar, right_x, 46);
+    lv_obj_set_size(ram_bar, right_w, 16);
+    lv_obj_set_pos(ram_bar, right_x, 66);
     lv_bar_set_range(ram_bar, 0, 100);
     lv_bar_set_value(ram_bar, 0, LV_ANIM_OFF);
     lv_obj_set_style_bg_color(ram_bar, UI_COL_BG, LV_PART_MAIN);
@@ -761,13 +770,12 @@ void ui_ram_init_tab(void) {
     lv_obj_set_style_radius(ram_bar, 4, LV_PART_MAIN);
     lv_obj_set_style_radius(ram_bar, 4, LV_PART_INDICATOR);
 
-    ui_create_ram_chart(container);
-
     ui_ram.lbl_used = lbl_used;
     ui_ram.lbl_free = lbl_free;
     ui_ram.lbl_avail = lbl_avail;
     ui_ram.ram_bar = ram_bar;
 }
+
 
 static const ctrl_map_t ctrl_map[] = {
     { .cmd = CTRL_CMD_VOL_DOWN, .tag = 1, .payload = 1 },
@@ -913,6 +921,7 @@ void ui_create_cpu_cores_grid(lv_obj_t *parent, uint8_t count) {
     
     int cols = (count > 2) ? 2 : 1;
     const int offset_x = 5;
+    const int offset_y = 2;
     const int area_w = LCD_H_RES - 10;
     const int gap_x = 10;
     const int gap_y = 6;
@@ -925,7 +934,7 @@ void ui_create_cpu_cores_grid(lv_obj_t *parent, uint8_t count) {
         int row = i / cols;
 
         int x = offset_x + col * (col_w + gap_x);
-        int y = row * (row_h + gap_y);
+        int y = offset_y + row * (row_h + gap_y);
 
         lv_obj_t *row_cont = lv_obj_create(parent);
         lv_obj_set_size(row_cont, col_w, row_h);
