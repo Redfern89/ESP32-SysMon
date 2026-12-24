@@ -12,15 +12,15 @@
 #include "ui.h"
 
 static tab_btn_t tabs[] = {
-    { .text = "DASHBOARD",       .w = 160,  .h = 35, .active = true  },
-    { .text = "SYSTEM INFO",     .w = 160,  .h = 35, .active = false },
-    { .text = "CPU",             .w = 90,   .h = 35, .active = false },
-    { .text = "RAM",             .w = 90,   .h = 35, .active = false },
-    { .text = "TEMPERATURE",     .w = 175,  .h = 35, .active = false },
-    { .text = "DISKS",           .w = 100,  .h = 35, .active = false },
-    { .text = "NETWORK",         .w = 140,  .h = 35, .active = false },
-    { .text = "CONTROL",         .w = 140,  .h = 35, .active = false },
-    { .text = "ABOUT",           .w = 120,  .h = 35, .active = false }
+    { .text = LV_SYMBOL_BARS     " DASHBOARD",       .w = 180,  .h = 35, .active = true  },
+    { .text = LV_SYMBOL_LIST     " SYSTEM INFO",     .w = 180,  .h = 35, .active = false },
+    { .text = LV_SYMBOL_CHARGE   " CPU",             .w = 110,  .h = 35, .active = false },
+    { .text = LV_SYMBOL_SD_CARD  " RAM",             .w = 110,  .h = 35, .active = false },
+    { .text = LV_SYMBOL_TINT     " TEMPERATURE",     .w = 195,  .h = 35, .active = false },
+    { .text = LV_SYMBOL_DRIVE    " DISKS",           .w = 120,  .h = 35, .active = false },
+    { .text = LV_SYMBOL_WIFI     " NETWORK",         .w = 160,  .h = 35, .active = false },
+    { .text = LV_SYMBOL_NEW_LINE " CONTROL",         .w = 160,  .h = 35, .active = false },
+    { .text = LV_SYMBOL_HOME     " ABOUT",           .w = 140,  .h = 35, .active = false }
 };
 #define TABS_COUNT (sizeof(tabs) / sizeof(tabs[0]))
 
