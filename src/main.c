@@ -60,7 +60,6 @@ void app_main() {
 					rx_last_time = esp_timer_get_time();
 					if (!is_online) {
 						is_online = true;
-						//ui_delete_alert();
 						ui_tab_control_init();
 						ui_main_init_tab();
 					}

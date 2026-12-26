@@ -1,5 +1,6 @@
 .pio/
 .vscode/
+sdkconfig.*.old
 managed_components/
 back/
 py-daemon/test.py

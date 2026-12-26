@@ -45,7 +45,6 @@ typedef enum {
 	TIMESYNC_TAG     = 0x08
 } tlv_tags_t;
 
-// Идентификаторы команд для отправки по USB/Serial в py-daemon
 typedef enum {
 	CTRL_CMD_PREV      = 0x01,
 	CTRL_CMD_PLAY      = 0x02,
@@ -150,6 +149,11 @@ typedef struct {
 	uint64_t w_rate;
 } disk_entry_t;
 
+typedef enum {
+	IS_ROTA    = 0,
+	IS_HOTPLUG = 1
+} disk_flags_t;
+
 typedef struct {
 	disk_entry_t items[MAX_DISKS];
 	uint8_t count;
@@ -186,8 +190,5 @@ typedef struct {
 	uint8_t count;
 } net_info_t;
 
-
-#define IS_ROTA         0
-#define IS_HOTPLUG      1
 
 #endif /* GLOBULE_H_ */
